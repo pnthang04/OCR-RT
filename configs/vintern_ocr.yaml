@@ -1,0 +1,37 @@
+model:
+  name: 5CD-AI/Vintern-1B-v3_5
+  use_flash_attention: true
+  image_size: 448
+  max_dynamic_patches: 4
+
+data:
+  train_file: data/processed/train.jsonl
+  val_file: data/processed/val.jsonl
+  max_length: 4096
+
+finetuning:
+  mode: lora  # lora | selective | full
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  train_language_model: true
+  train_vision_model: false
+  train_mlp: true
+
+training:
+  output_dir: outputs
+  epochs: 3
+  learning_rate: 2.0e-5
+  per_device_train_batch_size: 1
+  per_device_eval_batch_size: 1
+  gradient_accumulation_steps: 8
+  gradient_checkpointing: true
+  bf16: auto
+  fp16: auto
+  save_steps: 500
+  eval_steps: 500
+  logging_steps: 10
+  max_grad_norm: 1.0
+  seed: 42
+  save_total_limit: 3
+  resume_from_checkpoint: auto

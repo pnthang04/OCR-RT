@@ -1,65 +1,43 @@
-# OCR-RT
+# OCR-VLM — Vintern full-page OCR
 
-Khung dịch vụ OCR thời gian thực sử dụng **FastAPI**, **OpenCV** và **Tesseract OCR**.
+Fine-tune `5CD-AI/Vintern-1B-v3_5` trên `Leo1903/meddiesOCR` để chép lại toàn bộ
+trang tài liệu (giữ cả tiếng Việt và tiếng Anh). Mặc định config chạy LoRA; dữ liệu
+được chia train/validation theo `doc_id` để không rò rỉ trang của cùng tài liệu.
 
-## Tính năng nền
+Yêu cầu: Linux, Python 3.10+, GPU NVIDIA/CUDA và khoảng 25 GB dung lượng trống cho
+model, cache, ảnh giải nén và file zip. Có thể đặt `HF_HOME` và `HF_TOKEN` trong môi
+trường; không commit file `.env`.
 
-- API kiểm tra sức khỏe tại `GET /health`.
-- OCR một ảnh tại `POST /api/v1/ocr`.
-- Tiền xử lý ảnh tách riêng để dễ thay đổi thuật toán.
-- Cấu hình qua biến môi trường.
-- Test API cơ bản bằng Pytest.
-- Dockerfile và Docker Compose để chạy đồng nhất.
-
-## Cấu trúc
-
-```text
-app/
-├── api/           # HTTP routes
-├── core/          # cấu hình ứng dụng
-├── schemas/       # request/response models
-├── services/      # xử lý ảnh và OCR
-└── main.py        # FastAPI entrypoint
-tests/             # automated tests
-```
-
-## Chạy local
-
-Yêu cầu Python 3.11+ và Tesseract đã được cài trên máy.
+## Lệnh sử dụng
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
-pip install -r requirements-dev.txt
-cp .env.example .env
-uvicorn app.main:app --reload
+# Setup server
+bash setup_server.sh
+
+# Prepare data
+python scripts/prepare_dataset.py
+
+# Smoke test
+python scripts/smoke_test.py --max_samples 2
+
+# Train 1 GPU
+python train.py --config configs/vintern_ocr.yaml
+
+# Train multi-GPU
+torchrun --nproc_per_node=2 train.py --config configs/vintern_ocr.yaml
+
+# Eval
+python eval.py --checkpoint <checkpoint_path>
 ```
 
-Mở tài liệu API tại `http://localhost:8000/docs`.
+`train.py` tự resume checkpoint mới nhất trong `outputs/`. Để kiểm tra nhanh tối đa
+16 mẫu, thêm `--max_samples 16`. Để full/selective fine-tune, đổi
+`finetuning.mode` trong `configs/vintern_ocr.yaml`; selective dùng ba cờ `train_*`.
 
-## Gửi ảnh để OCR
+Preprocessing dùng đúng cấu hình model: dynamic tiling tối đa 4 ô 448×448 và thêm
+thumbnail toàn trang khi có nhiều ô. FlashAttention 2 là tùy chọn: nếu package `flash-attn` đã được cài tương thích với
+CUDA/PyTorch, loader sẽ dùng nó; nếu không sẽ tự fallback. Có thể cài riêng bằng
+`pip install flash-attn --no-build-isolation` sau khi cài requirements.
 
-```bash
-curl -X POST http://localhost:8000/api/v1/ocr \
-  -F "file=@sample.png" \
-  -F "language=eng"
-```
-
-## Chạy bằng Docker
-
-```bash
-docker compose up --build
-```
-
-## Kiểm thử
-
-```bash
-pytest
-```
-
-## Hướng phát triển tiếp theo
-
-- WebSocket/video stream cho OCR thời gian thực.
-- Phát hiện vùng chữ trước khi nhận dạng.
-- Hỗ trợ EasyOCR/PaddleOCR qua adapter chung.
-- Theo dõi độ trễ, confidence và batch processing.
+API FastAPI/Tesseract từ skeleton vẫn được giữ nguyên và có thể chạy bằng
+`uvicorn app.main:app --reload`.
