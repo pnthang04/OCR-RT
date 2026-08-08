@@ -1,0 +1,4 @@
+interface:
+  display_name: "Maintain OCR-RT"
+  short_description: "Maintain OCR-VLM training context and workflow"
+  default_prompt: "Use $maintain-ocr-rt to inspect and continue work on the OCR-RT project."
