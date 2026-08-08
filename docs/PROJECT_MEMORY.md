@@ -15,7 +15,8 @@ The repository also retains the original FastAPI/Tesseract OCR skeleton under `a
 - [x] Tạo script download/cache model: `scripts/download_model.py`.
 - [x] Tạo pipeline dataset không dùng `load_dataset`: tải file trực tiếp, unzip an toàn/idempotent, kiểm tra ảnh, bỏ text rỗng/ảnh lỗi, normalize NFC và split theo `doc_id` tại `scripts/prepare_dataset.py`.
 - [x] Tạo smoke test forward, generate và finite loss cho 1–16 samples tại `scripts/smoke_test.py`.
-- [x] Tạo `train.py` hỗ trợ LoRA, selective/full fine-tune, single GPU, `torchrun`, save checkpoint và auto-resume.
+- [x] Tạo `train.py` cho full fine-tune, single GPU, `torchrun`, save checkpoint và auto-resume.
+- [x] Thêm launcher DDP một node có kiểm tra số GPU, cấu hình NCCL/timeout/data workers, log batch hiệu dụng và ghi final artifact an toàn ở rank chính.
 - [x] Tạo `eval.py` tính CER, WER, exact match và ghi `outputs/eval_results.json`.
 - [x] Tạo config mặc định `configs/vintern_ocr.yaml`, dependencies, `.env.example`, `.gitignore`, server bootstrap và README commands.
 - [x] Đối chiếu preprocessing với cấu hình Vintern/InternVL: dynamic tiling 448×448, tối đa 4 local tiles và global thumbnail.
@@ -29,46 +30,43 @@ The repository also retains the original FastAPI/Tesseract OCR skeleton under `a
 - Image preprocessing: InternVL-compatible 448×448 dynamic tiling, at most 4 local tiles plus a global thumbnail.
 - Prompt: Vietnamese full-page transcription instruction defined once as `PROMPT` in `src/vintern_ocr.py`.
 - Maximum sequence length: 4096.
-- Default mode: LoRA on Qwen attention and MLP projections, rank 16, alpha 32, dropout 0.05.
-- Default training: 3 epochs, learning rate `2e-5`, batch size 1, gradient accumulation 8, gradient checkpointing enabled.
+- Fine-tuning mode: full fine-tune toàn bộ vision encoder, projection MLP và language model; không dùng LoRA/PEFT.
+- Default training: 3 epochs, learning rate `5e-6`, per-device batch size 1, gradient accumulation 8 (global batch 16 on two GPUs), gradient checkpointing enabled.
+- Target server has two Tesla T4 GPUs with 14.56 GiB visible VRAM each. Use FP16 rather than BF16 on T4. Early stopping monitors `eval_loss`, patience 3 evaluations, and reloads the best checkpoint.
 - Precision: BF16 when supported, otherwise FP16 on CUDA and FP32 on CPU.
 - FlashAttention 2 is attempted when CUDA is available and falls back to default attention.
-- Dataset split: 95/5 by `doc_id`, seed 42. Vietnamese and English are both retained.
+- Dataset split: 90/5/5 train/validation/test by `doc_id`, seed 42. Vietnamese and English are both retained.
 - Target text is normalized to Unicode NFC only. Metrics preserve case and Vietnamese diacritics.
 
 ## Data status
 
-The remote `annotations.jsonl` was inspected locally:
+The complete dataset is prepared locally and ignored by Git:
 
-- 41,986 annotated pages;
-- 5,498 distinct documents;
-- deterministic annotation split: 39,863 train pages and 2,123 validation pages;
-- no empty annotation text found.
-
-These counts are before image integrity filtering. The 16.1 GB `images.zip` has not been downloaded or extracted in the last verified local environment, so final processed counts must come from `scripts/prepare_dataset.py` on the server. Local dataset files are ignored by Git.
+- 41,986 valid annotated pages across 5,498 distinct documents; no rows rejected;
+- deterministic split: 37,629 train pages / 4,948 docs, 2,123 validation pages / 275 docs, and 2,234 test pages / 275 docs;
+- zero `doc_id` overlap and zero missing image paths across splits;
+- `data/meddiesOCR` uses 31 GB including the 16.1 GB zip and extracted images; processed JSONL files use 111 MB;
+- median target length is 1,888/2,041/1,886 characters for train/validation/test; train p95 is 4,135 and maximum is 32,429 characters.
 
 ## Verification status
 
 - `ruff check .`: passed.
 - Python compile/import-oriented checks: passed for available dependencies.
 - Test suite: 3 tests passed.
-- Dataset annotation schema and deterministic split: verified.
+- Complete dataset download/extraction, image integrity filtering, paths, counts, and deterministic train/validation/test split: verified.
 - Model weights were not downloaded locally.
 - Vintern model load, GPU forward/generate, finite loss, training, and evaluation have not yet been verified on GPU.
-- The local environment lacked `peft`; server installation is handled by `requirements.txt` and `setup_server.sh`.
 
 Do not upgrade any unverified item above to “passed” without preserving the confirming command output or resulting artifact.
 
 ## Chưa làm
 
-- [ ] Chưa tải `images.zip` 16.1 GB và chưa giải nén toàn bộ dataset trên GPU server.
-- [ ] Chưa chạy `scripts/prepare_dataset.py` đến hết để lấy train/validation counts sau image integrity filtering.
 - [ ] Chưa download/cache model weights trong môi trường server đích.
 - [ ] Chưa xác nhận cài đặt đầy đủ CUDA, PyTorch, Transformers, PEFT và FlashAttention 2 trên server.
 - [ ] Chưa load Vintern thành công trên GPU bằng implementation hiện tại.
 - [ ] Chưa chạy smoke test hai samples để xác nhận preprocess, forward, generate và finite loss end-to-end.
-- [ ] Chưa đo peak VRAM thực tế cho LoRA hoặc full fine-tune.
-- [ ] Chưa bắt đầu LoRA sanity-training, chưa có checkpoint và training loss thực tế.
+- [ ] Chưa đo peak VRAM thực tế cho full fine-tune.
+- [ ] Chưa bắt đầu full fine-tune sanity-training, chưa có checkpoint và training loss thực tế.
 - [ ] Chưa chạy validation/evaluation; chưa có CER, WER hoặc exact-match thực đo.
 - [ ] Chưa kiểm thử resume từ checkpoint trên server.
 - [ ] Chưa kiểm thử multi-GPU bằng `torchrun`.
@@ -79,9 +77,8 @@ Khi hoàn thành một mục, chuyển nó sang `Đã làm`, ghi kết quả đo
 
 ## Resource estimate
 
-Model metadata reports 938,193,024 parameters. Current LoRA targets add approximately 8,798,208 trainable parameters.
+Model metadata reports 938,193,024 parameters; full fine-tune cập nhật toàn bộ tham số.
 
-- LoRA expected peak: roughly 8–14 GB VRAM; use a 16 GB or larger GPU.
 - Full fine-tune expected peak: roughly 18–24 GB; prefer 32 GB because page tile count and transcription length affect activation/logit memory.
 
 These are implementation-derived estimates, not measurements. Replace them with measured `torch.cuda.max_memory_allocated()` or profiler results after the first server smoke/train run.
@@ -94,7 +91,7 @@ On the GPU server:
 bash setup_server.sh
 ```
 
-Confirm the script reports final train/validation counts and a successful two-sample finite-loss/generation smoke test. Then start the default LoRA run:
+Confirm the script reports final train/validation counts and a successful two-sample finite-loss/generation smoke test. Then start the default full fine-tune run:
 
 ```bash
 source .venv/bin/activate
@@ -105,7 +102,7 @@ For two GPUs:
 
 ```bash
 source .venv/bin/activate
-torchrun --nproc_per_node=2 train.py --config configs/vintern_ocr.yaml
+bash scripts/train_distributed.sh
 ```
 
 After the first verified run, update this memory with final processed counts, GPU model, CUDA/PyTorch versions, peak VRAM, checkpoint path, loss, and evaluation metrics.

@@ -39,10 +39,13 @@ def main() -> None:
     parser.add_argument("--data_dir", type=Path, default=ROOT / "data" / "meddiesOCR")
     parser.add_argument("--output_dir", type=Path, default=ROOT / "data" / "processed")
     parser.add_argument("--val_ratio", type=float, default=0.05)
+    parser.add_argument("--test_ratio", type=float, default=0.05)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
-    if not 0 < args.val_ratio < 1:
-        parser.error("--val_ratio phải nằm trong (0, 1)")
+    if not 0 < args.val_ratio < 1 or not 0 < args.test_ratio < 1:
+        parser.error("--val_ratio và --test_ratio phải nằm trong (0, 1)")
+    if args.val_ratio + args.test_ratio >= 1:
+        parser.error("Tổng --val_ratio và --test_ratio phải nhỏ hơn 1")
 
     args.data_dir.mkdir(parents=True, exist_ok=True)
     token = __import__("os").getenv("HF_TOKEN") or None
@@ -92,16 +95,25 @@ def main() -> None:
     doc_ids = sorted({str(row.get("doc_id") or row["image_path"]) for row in rows})
     random.Random(args.seed).shuffle(doc_ids)
     val_count = max(1, round(len(doc_ids) * args.val_ratio)) if doc_ids else 0
+    test_count = max(1, round(len(doc_ids) * args.test_ratio)) if doc_ids else 0
     val_ids = set(doc_ids[:val_count])
-    train = [row for row in rows if str(row.get("doc_id") or row["image_path"]) not in val_ids]
+    test_ids = set(doc_ids[val_count:val_count + test_count])
+    train = [
+        row for row in rows
+        if str(row.get("doc_id") or row["image_path"]) not in val_ids | test_ids
+    ]
     val = [row for row in rows if str(row.get("doc_id") or row["image_path"]) in val_ids]
+    test = [row for row in rows if str(row.get("doc_id") or row["image_path"]) in test_ids]
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    for name, split in (("train", train), ("val", val)):
+    for name, split in (("train", train), ("val", val), ("test", test)):
         destination = args.output_dir / f"{name}.jsonl"
         with open(destination, "w", encoding="utf-8", newline="\n") as handle:
             for row in split:
                 handle.write(json.dumps(row, ensure_ascii=False) + "\n")
-    print(f"Hợp lệ: {len(rows)} | train: {len(train)} | val: {len(val)} | loại: {rejected}")
+    print(
+        f"Hợp lệ: {len(rows)} | train: {len(train)} | val: {len(val)} "
+        f"| test: {len(test)} | loại: {rejected}"
+    )
 
 
 if __name__ == "__main__":

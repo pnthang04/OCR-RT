@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 import torch
-from peft import PeftConfig, PeftModel
 
 from src.vintern_ocr import (OCRDataset, PROMPT, edit_distance, load_model_and_tokenizer,
                              nfc, read_config, resolve_dtype)
@@ -23,17 +22,15 @@ def main() -> None:
     train_cfg, model_cfg, data_cfg = config["training"], config["model"], config["data"]
     dtype = resolve_dtype(train_cfg["bf16"], train_cfg["fp16"])
     checkpoint = Path(args.checkpoint)
-    is_adapter = (checkpoint / "adapter_config.json").exists()
-    model_name = PeftConfig.from_pretrained(args.checkpoint).base_model_name_or_path if is_adapter else args.checkpoint
+    if (checkpoint / "adapter_config.json").exists():
+        raise ValueError("Checkpoint LoRA không còn được hỗ trợ; hãy dùng checkpoint full fine-tune.")
     model, tokenizer, _ = load_model_and_tokenizer(
-        str(model_name), dtype, model_cfg.get("use_flash_attention", True)
+        str(checkpoint), dtype, model_cfg.get("use_flash_attention", True)
     )
-    if is_adapter:
-        model = PeftModel.from_pretrained(model, args.checkpoint)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model.to(device).eval()
     dataset = OCRDataset(
-        data_cfg["val_file"], tokenizer, model,
+        data_cfg.get("test_file", data_cfg["val_file"]), tokenizer, model,
         data_cfg["max_length"], model_cfg["image_size"], model_cfg["max_dynamic_patches"]
     )
     limit = min(len(dataset), args.max_samples or len(dataset))

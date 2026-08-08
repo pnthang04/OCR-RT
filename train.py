@@ -2,39 +2,14 @@
 from __future__ import annotations
 
 import argparse
+import inspect
+import os
 from pathlib import Path
 
 import torch
-from peft import LoraConfig, get_peft_model
-from transformers import Trainer, TrainingArguments, set_seed
+from transformers import EarlyStoppingCallback, Trainer, TrainingArguments, set_seed
 
 from src.vintern_ocr import OCRCollator, OCRDataset, load_model_and_tokenizer, read_config, resolve_dtype
-
-
-def configure_trainable(model, config):
-    mode = config["finetuning"]["mode"]
-    if mode == "lora":
-        targets = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
-        lora = LoraConfig(
-            r=config["finetuning"]["lora_r"],
-            lora_alpha=config["finetuning"]["lora_alpha"],
-            lora_dropout=config["finetuning"]["lora_dropout"],
-            target_modules=targets,
-            bias="none",
-        )
-        model = get_peft_model(model, lora)
-        model.print_trainable_parameters()
-    elif mode == "selective":
-        flags = {
-            "language_model": config["finetuning"]["train_language_model"],
-            "vision_model": config["finetuning"]["train_vision_model"],
-            "mlp1": config["finetuning"]["train_mlp"],
-        }
-        for name, parameter in model.named_parameters():
-            parameter.requires_grad = any(key in name and enabled for key, enabled in flags.items())
-    elif mode != "full":
-        raise ValueError(f"finetuning.mode không hợp lệ: {mode}")
-    return model
 
 
 def latest_checkpoint(output_dir: str, value):
@@ -44,6 +19,12 @@ def latest_checkpoint(output_dir: str, value):
     return str(max(candidates, key=lambda p: int(p.name.rsplit("-", 1)[1]))) if candidates else None
 
 
+def evaluation_strategy_argument() -> str:
+    """Support both Transformers 4.x and the renamed argument in 5.x."""
+    parameters = inspect.signature(TrainingArguments.__init__).parameters
+    return "eval_strategy" if "eval_strategy" in parameters else "evaluation_strategy"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="configs/vintern_ocr.yaml")
@@ -51,6 +32,12 @@ def main() -> None:
     args = parser.parse_args()
     config = read_config(args.config)
     train_cfg, model_cfg, data_cfg = config["training"], config["model"], config["data"]
+    world_size = int(os.environ.get("WORLD_SIZE", "1"))
+    local_rank = int(os.environ.get("LOCAL_RANK", "0"))
+    if world_size > 1 and not torch.cuda.is_available():
+        raise RuntimeError("Huấn luyện phân tán yêu cầu CUDA.")
+    if world_size > 1 and torch.cuda.device_count() < 1:
+        raise RuntimeError(f"Rank {local_rank} không thấy GPU CUDA nào.")
     set_seed(train_cfg["seed"])
     dtype = resolve_dtype(train_cfg["bf16"], train_cfg["fp16"])
     model, tokenizer, attention = load_model_and_tokenizer(
@@ -63,7 +50,12 @@ def main() -> None:
         model.language_model.gradient_checkpointing_enable()
         model.config.use_cache = False
         model.language_model.enable_input_require_grads()
-    model = configure_trainable(model, config)
+    trainable = sum(parameter.numel() for parameter in model.parameters() if parameter.requires_grad)
+    total = sum(parameter.numel() for parameter in model.parameters())
+    if trainable != total:
+        raise RuntimeError(f"Full fine-tune yêu cầu mọi tham số trainable: {trainable:,}/{total:,}.")
+    if local_rank == 0:
+        print(f"Full fine-tune: {trainable:,}/{total:,} tham số trainable (100%).")
     common = dict(
         tokenizer=tokenizer, model=model, max_length=data_cfg["max_length"],
         image_size=model_cfg["image_size"], max_patches=model_cfg["max_dynamic_patches"]
@@ -73,7 +65,8 @@ def main() -> None:
     if args.max_samples:
         train_data.rows = train_data.rows[:args.max_samples]
         val_data.rows = val_data.rows[:args.max_samples]
-    training_args = TrainingArguments(
+    strategy_argument = evaluation_strategy_argument()
+    training_kwargs = dict(
         output_dir=train_cfg["output_dir"], num_train_epochs=train_cfg["epochs"],
         learning_rate=train_cfg["learning_rate"],
         per_device_train_batch_size=train_cfg["per_device_train_batch_size"],
@@ -84,16 +77,46 @@ def main() -> None:
         save_steps=train_cfg["save_steps"], eval_steps=train_cfg["eval_steps"],
         logging_steps=train_cfg["logging_steps"], max_grad_norm=train_cfg["max_grad_norm"],
         seed=train_cfg["seed"], save_total_limit=train_cfg["save_total_limit"],
-        evaluation_strategy="steps", save_strategy="steps", report_to="none",
+        save_strategy="steps", report_to="none",
+        load_best_model_at_end=True, metric_for_best_model="eval_loss", greater_is_better=False,
         remove_unused_columns=False, ddp_find_unused_parameters=False,
+        dataloader_num_workers=train_cfg.get("dataloader_num_workers", 0),
     )
+    if world_size > 1:
+        training_kwargs.update(
+            ddp_backend=train_cfg.get("ddp_backend", "nccl"),
+            ddp_timeout=train_cfg.get("ddp_timeout", 1800),
+        )
+    training_kwargs[strategy_argument] = "steps"
+    training_args = TrainingArguments(**training_kwargs)
+    callbacks = [
+        EarlyStoppingCallback(
+            early_stopping_patience=train_cfg.get("early_stopping_patience", 3),
+            early_stopping_threshold=train_cfg.get("early_stopping_threshold", 0.0),
+        )
+    ]
     trainer = Trainer(
         model=model, args=training_args, train_dataset=train_data, eval_dataset=val_data,
         data_collator=OCRCollator(tokenizer.pad_token_id), tokenizer=tokenizer,
+        callbacks=callbacks,
     )
+    if trainer.is_world_process_zero():
+        effective_batch = (
+            train_cfg["per_device_train_batch_size"]
+            * train_cfg["gradient_accumulation_steps"]
+            * world_size
+        )
+        print(
+            f"Distributed: world_size={world_size}; batch hiệu dụng={effective_batch} "
+            f"({train_cfg['per_device_train_batch_size']} x "
+            f"{train_cfg['gradient_accumulation_steps']} x {world_size})"
+        )
     trainer.train(resume_from_checkpoint=latest_checkpoint(train_cfg["output_dir"], train_cfg["resume_from_checkpoint"]))
-    trainer.save_model(Path(train_cfg["output_dir"]) / "final")
-    tokenizer.save_pretrained(Path(train_cfg["output_dir"]) / "final")
+    final_dir = Path(train_cfg["output_dir"]) / "final"
+    trainer.save_model(final_dir)
+    trainer.accelerator.wait_for_everyone()
+    if trainer.is_world_process_zero():
+        tokenizer.save_pretrained(final_dir)
 
 
 if __name__ == "__main__":

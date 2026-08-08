@@ -10,6 +10,5 @@ torch>=2.2,<2.7
 torchvision>=0.17,<0.22
 transformers>=4.45,<4.50
 accelerate>=1.2,<2
-peft>=0.14,<0.16
 huggingface-hub>=0.27,<1
 PyYAML>=6.0,<7

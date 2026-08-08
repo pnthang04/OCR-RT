@@ -7,27 +7,20 @@ model:
 data:
   train_file: data/processed/train.jsonl
   val_file: data/processed/val.jsonl
+  test_file: data/processed/test.jsonl
   max_length: 4096
-
-finetuning:
-  mode: lora  # lora | selective | full
-  lora_r: 16
-  lora_alpha: 32
-  lora_dropout: 0.05
-  train_language_model: true
-  train_vision_model: false
-  train_mlp: true
 
 training:
   output_dir: outputs
   epochs: 3
-  learning_rate: 2.0e-5
+  learning_rate: 5.0e-6
   per_device_train_batch_size: 1
   per_device_eval_batch_size: 1
   gradient_accumulation_steps: 8
   gradient_checkpointing: true
-  bf16: auto
-  fp16: auto
+  # Tesla T4 có Tensor Core FP16; dùng BF16 trên T4 chậm hơn và kém tương thích hơn.
+  bf16: false
+  fp16: true
   save_steps: 500
   eval_steps: 500
   logging_steps: 10
@@ -35,3 +28,8 @@ training:
   seed: 42
   save_total_limit: 3
   resume_from_checkpoint: auto
+  dataloader_num_workers: 4
+  ddp_backend: nccl
+  ddp_timeout: 1800
+  early_stopping_patience: 3
+  early_stopping_threshold: 0.0
