@@ -22,6 +22,7 @@ The repository also retains the original FastAPI/Tesseract OCR skeleton under `a
 - [x] Đối chiếu preprocessing với cấu hình Vintern/InternVL: dynamic tiling 448×448, tối đa 4 local tiles và global thumbnail.
 - [x] Kiểm tra annotation thật, schema, số documents và split deterministic.
 - [x] Chạy lint, compile/import checks khả dụng và unit tests local.
+- [x] Load Vintern trên Tesla T4 và chạy smoke test 2 mẫu FP16 end-to-end: 5 patches/mẫu, finite loss 0.2910/0.4773, forward/generate thành công, peak allocated VRAM 2.60 GiB.
 - [x] Tạo project skill, `AGENTS.md` và persistent memory để các phiên sau tiếp tục đúng ngữ cảnh.
 
 ## Stable configuration and decisions
@@ -31,10 +32,10 @@ The repository also retains the original FastAPI/Tesseract OCR skeleton under `a
 - Prompt: Vietnamese full-page transcription instruction defined once as `PROMPT` in `src/vintern_ocr.py`.
 - Maximum sequence length: 4096.
 - Fine-tuning mode: full fine-tune toàn bộ vision encoder, projection MLP và language model; không dùng LoRA/PEFT.
-- Default training: 3 epochs, learning rate `5e-6`, per-device batch size 1, gradient accumulation 8 (global batch 16 on two GPUs), gradient checkpointing enabled.
-- Target server has two Tesla T4 GPUs with 14.56 GiB visible VRAM each. Use FP16 rather than BF16 on T4. Early stopping monitors `eval_loss`, patience 3 evaluations, and reloads the best checkpoint.
-- Precision: BF16 when supported, otherwise FP16 on CUDA and FP32 on CPU.
-- FlashAttention 2 is attempted when CUDA is available and falls back to default attention.
+- Default training: maximum 20 epochs, learning rate `5e-6`, per-device batch size 1, gradient accumulation 8 (global batch 16 on two GPUs), gradient checkpointing enabled.
+- Target server has two Tesla T4 GPUs with 14.56 GiB visible VRAM each. Use FP16 rather than BF16 on T4. Early stopping monitors `eval_loss`, patience 8 evaluations, and reloads the best checkpoint. Tqdm is enabled and training metrics log every 10 steps, including the first step.
+- Precision mặc định của server T4: FP16; CPU fallback dùng FP32.
+- FlashAttention 2 chỉ được thử khi package đã cài; hiện chưa cài và loader dùng eager attention mặc định.
 - Dataset split: 90/5/5 train/validation/test by `doc_id`, seed 42. Vietnamese and English are both retained.
 - Target text is normalized to Unicode NFC only. Metrics preserve case and Vietnamese diacritics.
 
@@ -54,17 +55,15 @@ The complete dataset is prepared locally and ignored by Git:
 - Python compile/import-oriented checks: passed for available dependencies.
 - Test suite: 3 tests passed.
 - Complete dataset download/extraction, image integrity filtering, paths, counts, and deterministic train/validation/test split: verified.
-- Model weights were not downloaded locally.
-- Vintern model load, GPU forward/generate, finite loss, training, and evaluation have not yet been verified on GPU.
+- Model weights đã được tải vào Hugging Face cache cục bộ.
+- Vintern load, GPU forward/generate và finite loss đã xác nhận trên một Tesla T4 với Transformers 4.49.0. Smoke peak 2.60 GiB chỉ là inference/forward, không đại diện peak full training có backward và optimizer.
+- Full training, distributed training và evaluation checkpoint chưa được xác nhận.
 
 Do not upgrade any unverified item above to “passed” without preserving the confirming command output or resulting artifact.
 
 ## Chưa làm
 
-- [ ] Chưa download/cache model weights trong môi trường server đích.
-- [ ] Chưa xác nhận cài đặt đầy đủ CUDA, PyTorch, Transformers, PEFT và FlashAttention 2 trên server.
-- [ ] Chưa load Vintern thành công trên GPU bằng implementation hiện tại.
-- [ ] Chưa chạy smoke test hai samples để xác nhận preprocess, forward, generate và finite loss end-to-end.
+- [ ] Chưa cài/xác nhận FlashAttention 2; smoke test hiện dùng eager attention.
 - [ ] Chưa đo peak VRAM thực tế cho full fine-tune.
 - [ ] Chưa bắt đầu full fine-tune sanity-training, chưa có checkpoint và training loss thực tế.
 - [ ] Chưa chạy validation/evaluation; chưa có CER, WER hoặc exact-match thực đo.
@@ -81,7 +80,7 @@ Model metadata reports 938,193,024 parameters; full fine-tune cập nhật toàn
 
 - Full fine-tune expected peak: roughly 18–24 GB; prefer 32 GB because page tile count and transcription length affect activation/logit memory.
 
-These are implementation-derived estimates, not measurements. Replace them with measured `torch.cuda.max_memory_allocated()` or profiler results after the first server smoke/train run.
+Full-training estimate trên chưa được đo. Smoke forward/generate đo peak 2.60 GiB nhưng không gồm gradient và optimizer; thay estimate bằng profiler sau sanity-training đầu tiên.
 
 ## Next milestone
 

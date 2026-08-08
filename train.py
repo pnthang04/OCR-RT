@@ -76,6 +76,8 @@ def main() -> None:
         bf16=dtype == torch.bfloat16, fp16=dtype == torch.float16,
         save_steps=train_cfg["save_steps"], eval_steps=train_cfg["eval_steps"],
         logging_steps=train_cfg["logging_steps"], max_grad_norm=train_cfg["max_grad_norm"],
+        logging_first_step=train_cfg.get("logging_first_step", True),
+        disable_tqdm=train_cfg.get("disable_tqdm", False),
         seed=train_cfg["seed"], save_total_limit=train_cfg["save_total_limit"],
         save_strategy="steps", report_to="none",
         load_best_model_at_end=True, metric_for_best_model="eval_loss", greater_is_better=False,

@@ -48,8 +48,9 @@ Batch hiệu dụng bằng `per_device_train_batch_size × gradient_accumulation
 với config mặc định là `1 × 8 × 2 = 16`. Mỗi process chỉ dùng một GPU, còn Trainer
 tự chia dữ liệu giữa các rank, đồng bộ gradient và chỉ lưu checkpoint ở process chính.
 Trên hai Tesla T4 16 GB, batch mỗi GPU là 1 và FP16 là cấu hình an toàn ban đầu cho
-full fine-tune. Early stopping theo `eval_loss` có patience 3 lần đánh giá; Trainer
-tự nạp lại checkpoint tốt nhất khi kết thúc.
+full fine-tune. Training có trần 20 epochs; early stopping theo `eval_loss` có
+patience 8 lần đánh giá và Trainer tự nạp lại checkpoint tốt nhất khi kết thúc.
+Thanh tiến độ tqdm được bật; loss, learning rate và epoch được cập nhật/log mỗi 10 steps.
 
 Preprocessing dùng đúng cấu hình model: dynamic tiling tối đa 4 ô 448×448 và thêm
 thumbnail toàn trang khi có nhiều ô. FlashAttention 2 là tùy chọn: nếu package `flash-attn` đã được cài tương thích với

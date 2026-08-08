@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import importlib.util
 import math
 import os
 import unicodedata
@@ -51,14 +52,19 @@ def load_model_and_tokenizer(
     )
     tokenizer.pad_token = tokenizer.pad_token or tokenizer.eos_token
     load_kwargs = dict(
-        trust_remote_code=True, token=token, torch_dtype=dtype, low_cpu_mem_usage=True, **kwargs
+        # Vintern remote code calls Tensor.item() during __init__, which is incompatible
+        # with the meta tensors used by low_cpu_mem_usage in Transformers 5.x.
+        trust_remote_code=True, token=token, torch_dtype=dtype, low_cpu_mem_usage=False, **kwargs
     )
-    if use_flash_attention and torch.cuda.is_available():
+    flash_installed = importlib.util.find_spec("flash_attn") is not None
+    if use_flash_attention and torch.cuda.is_available() and flash_installed:
         try:
             model = AutoModel.from_pretrained(model_name, use_flash_attn=True, **load_kwargs)
             return model, tokenizer, "flash_attention_2"
         except (ImportError, RuntimeError, ValueError) as exc:
             print(f"FlashAttention 2 không khả dụng ({exc}); dùng attention mặc định.")
+    elif use_flash_attention and torch.cuda.is_available():
+        print("FlashAttention 2 chưa được cài; dùng attention mặc định.")
     model = AutoModel.from_pretrained(model_name, use_flash_attn=False, **load_kwargs)
     return model, tokenizer, "default"
 

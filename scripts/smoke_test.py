@@ -36,6 +36,8 @@ def main() -> None:
     model.img_context_token_id = tokenizer.convert_tokens_to_ids("<IMG_CONTEXT>")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model.to(device).eval()
+    if device.type == "cuda":
+        torch.cuda.reset_peak_memory_stats(device)
     dataset = OCRDataset(
         data_cfg["train_file"], tokenizer, model, data_cfg["max_length"],
         model_cfg["image_size"], model_cfg["max_dynamic_patches"]
@@ -59,7 +61,12 @@ def main() -> None:
                 num_patches_list=[len(batch["pixel_values"])],
             )
         print(f"sample={index} patches={len(batch['pixel_values'])} loss={loss.item():.4f} pred={prediction[:100]!r}")
-    print(f"Smoke test thành công: {count} sample, {device}, {dtype}, attention={attention}")
+    memory = ""
+    if device.type == "cuda":
+        allocated = torch.cuda.memory_allocated(device) / 1024**3
+        peak = torch.cuda.max_memory_allocated(device) / 1024**3
+        memory = f", allocated={allocated:.2f} GiB, peak={peak:.2f} GiB"
+    print(f"Smoke test thành công: {count} sample, {device}, {dtype}, attention={attention}{memory}")
 
 
 if __name__ == "__main__":

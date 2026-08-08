@@ -12,7 +12,8 @@ data:
 
 training:
   output_dir: outputs
-  epochs: 3
+  # Trần tối đa; early stopping thường sẽ kết thúc trước mốc này.
+  epochs: 20
   learning_rate: 5.0e-6
   per_device_train_batch_size: 1
   per_device_eval_batch_size: 1
@@ -24,6 +25,8 @@ training:
   save_steps: 500
   eval_steps: 500
   logging_steps: 10
+  logging_first_step: true
+  disable_tqdm: false
   max_grad_norm: 1.0
   seed: 42
   save_total_limit: 3
@@ -31,5 +34,5 @@ training:
   dataloader_num_workers: 4
   ddp_backend: nccl
   ddp_timeout: 1800
-  early_stopping_patience: 3
+  early_stopping_patience: 8
   early_stopping_threshold: 0.0
