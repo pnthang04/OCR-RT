@@ -13,3 +13,9 @@ wandb/
 *.bin
 *.pt
 *.pth
+*.onnx
+*.pdparams
+*.pdopt
+*.pdiparams
+*.parquet
+*.apk

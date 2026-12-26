@@ -1,0 +1,15 @@
+# So sánh các bộ đọc chữ có sẵn
+
+Chấm trên dòng scan thật của `ademax/ocr_scan_vi_01` (tập test), cả ảnh gốc (`clean`) và ảnh giả lập chụp (`photo`).
+Kết quả: [`docs/research/ket-qua-giai-doan-1.md`](../docs/research/ket-qua-giai-doan-1.md).
+
+Chạy trên máy Linux, đặt các file của thư mục này vào `/content/p1`:
+
+```bash
+bash setup_colab.sh && cd /content/p1 && source env/bin/activate
+python run_recognizers.py v5vi clean 1000   # v5vi | tiny | v6m | tess ; clean | photo ; số dòng
+python reread_test.py clean                 # đọc 4 lần với ảnh biến đổi nhẹ
+python score_reviewed.py                    # chấm 400 dòng đầu bằng nhãn đã soát
+```
+
+`score_reviewed.py` cần `out_v5vi_clean.json`, vì 28 nhãn sai được thay bằng kết quả đọc đúng của model đó.

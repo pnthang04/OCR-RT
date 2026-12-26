@@ -1,71 +1,77 @@
-# OCR-VLM — Vintern full-page OCR
+# OCR-RT: đọc giấy tờ tiếng Việt ngay trên điện thoại
 
-Fine-tune `5CD-AI/Vintern-1B-v3_5` trên `Leo1903/meddiesOCR` để chép lại toàn bộ
-trang tài liệu (giữ cả tiếng Việt và tiếng Anh). Pipeline dùng full fine-tuning để
-cập nhật toàn bộ vision encoder, projection MLP và language model; dữ liệu
-được chia train/validation/test theo `doc_id` (90/5/5) để không rò rỉ trang của cùng tài liệu.
+Dự án xây một app Android **chụp giấy tờ tiếng Việt, đọc ra chữ khi không có mạng, và chỉ ra chỗ có thể đọc sai**.
+Phần đọc chữ dựa trên PP-OCRv6 tiny của PaddlePaddle, được dạy thêm tiếng Việt và thu còn khoảng 2,5 MB.
 
-Yêu cầu: Linux, Python 3.10+, GPU NVIDIA/CUDA và ít nhất 40 GB dung lượng trống cho
-model, cache, ảnh giải nén và file zip. Có thể đặt `HF_HOME` và `HF_TOKEN` trong môi
-trường; không commit file `.env`.
+> **Trạng thái (12/2026): đang làm.** Model tiếng Việt đang được train, chưa có điểm trên tập test. App chưa bắt đầu.
 
-## Lệnh sử dụng
+## Vì sao làm
 
-```bash
-# Setup server
-bash setup_server.sh
+- Giấy tờ thường có thông tin riêng tư, nên xử lý ngay trên máy tốt hơn là gửi ảnh lên mạng.
+- PP-OCRv6 bản gốc thiếu khoảng 90 chữ tiếng Việt có dấu (`ạ ế ộ ư`…), nên không thể viết đúng tiếng Việt.
+- OCR nào cũng có lúc sai. Biết **chỗ nào đáng ngờ** giúp người dùng chỉ phải xem lại vài dòng.
 
-# Prepare data
-python scripts/prepare_dataset.py
+## Cách hoạt động
 
-# Smoke test
-python scripts/smoke_test.py --max_samples 2
-
-# Train 1 GPU
-python train.py --config configs/vintern_ocr.yaml
-
-# Train multi-GPU
-torchrun --nproc_per_node=2 train.py --config configs/vintern_ocr.yaml
-
-# Hoặc launcher có kiểm tra đủ GPU trước khi chạy
-bash scripts/train_distributed.sh
-
-# Eval
-python eval.py --checkpoint <checkpoint_path> --batch_size 16
+```text
+Ảnh trang giấy → tìm dòng chữ (1,7 MB) → đọc từng dòng (2,5 MB) → tô vàng dòng nghi sai → văn bản
 ```
 
-`train.py` tự resume checkpoint mới nhất trong `outputs/`. Để kiểm tra nhanh tối đa
-16 mẫu, thêm `--max_samples 16`. Checkpoint được lưu dưới dạng model đầy đủ và có thể
-dùng làm đầu vào cho pipeline pruning/quantization sau huấn luyện.
+## Kết quả đến nay
 
-Launcher mặc định dùng 2 GPU trên một máy qua NCCL. Có thể đổi config hoặc số GPU:
+Các model có sẵn, chấm trên 400 dòng scan văn bản hành chính có nhãn đã soát lại (CER: tỉ lệ sai ký tự):
+
+| Model | Bản scan | Giả lập ảnh chụp | ms/dòng, 2 nhân CPU |
+|---|---|---|---|
+| PP-OCRv5 mobile tiếng Việt | **0,73%** | **0,80%** | 156 |
+| PP-OCRv6 medium tiếng Việt (250 dòng) | 2,09% | 36,90% | khoảng 1.200 |
+| Tesseract 5 | 4,37% | 8,63% | khoảng 240 |
+| PP-OCRv6 tiny gốc, chưa học tiếng Việt | 15,98% | 18,02% | **27** |
+
+**Tìm dòng nghi sai:** đọc mỗi dòng 4 lần với ảnh biến đổi nhẹ rồi xem có lệch nhau không. Xem lại 20% số dòng bắt được
+70% dòng sai trên bản scan và 53% trên ảnh giả lập chụp (thử với PP-OCRv5; chọn ngẫu nhiên được khoảng 20%).
+
+**Hạn chế:** chưa thử trên bảng biểu, hoá đơn, chữ viết tay hay ảnh chụp thật bằng điện thoại. Nhãn test do AI soát
+bằng mắt trên ảnh, chưa có người kiểm tra lại. Chi tiết: [kết quả giai đoạn 1](docs/research/ket-qua-giai-doan-1.md).
+
+## Cấu trúc
+
+| Thư mục | Nội dung |
+|---|---|
+| [`benchmarks/`](benchmarks) | Chấm và so sánh các bộ đọc chữ, thử cách tìm dòng nghi sai |
+| [`training/`](training) | Tạo ảnh dòng chữ, đổi bộ ký tự, cấu hình train |
+| [`export/`](export) | Xuất model sang ONNX và kiểm tra khớp bản gốc |
+| [`tests/`](tests) | Kiểm thử phần tạo dữ liệu và bộ ký tự |
+| [`docs/`](docs) | [Kế hoạch](docs/KE_HOACH.md), kết quả và tài liệu đã đọc |
+| [`legacy/`](legacy) | Hướng cũ: Vintern đọc cả trang và API Tesseract, chỉ để tham khảo |
+
+## Train lại
+
+Cần Linux và GPU NVIDIA khoảng 8 GB trống. Đã chạy trên Colab Tesla T4; đặt các file của `training/` và `export/` vào `/content`:
 
 ```bash
-NUM_GPUS=2 CONFIG=configs/vintern_ocr.yaml bash scripts/train_distributed.sh
+cd /content
+bash setup_colab.sh                                             # môi trường, trọng số gốc, 150.000 ảnh dòng chữ
+env/bin/python PaddleOCR/tools/train.py -c tiny_vi.yml          # train
+bash export_onnx.sh output/tiny_vi/best_accuracy export_tiny    # xuất ONNX
 ```
 
-Batch hiệu dụng bằng `per_device_train_batch_size × gradient_accumulation_steps × số GPU`;
-với config mặc định là `1 × 8 × 2 = 16`. Mỗi process chỉ dùng một GPU, còn Trainer
-tự chia dữ liệu giữa các rank, đồng bộ gradient và chỉ lưu checkpoint ở process chính.
-Trọng số luôn ở FP32, còn FP16/BF16 chỉ dùng trong autocast. Trên Tesla T4 16 GB cần
-batch 1, gradient checkpointing và AdamW 8-bit (`optim: adamw_bnb_8bit`); đo được đỉnh
-khoảng 12,4 GiB với các trang dài nhất. Training có trần 20 epochs; early stopping theo `eval_loss` có
-patience 8 lần đánh giá và Trainer tự nạp lại checkpoint tốt nhất khi kết thúc.
-Thanh tiến độ tqdm được bật; loss, learning rate và epoch được cập nhật/log mỗi 10 steps.
+`patch_paddleocr.sh` (được gọi sẵn) sửa một điểm của PaddleOCR: khi train, mọi dòng bị gộp về 40 bước đọc nên dòng dài
+khoảng 80 ký tự không học được.
 
-`train.py --max_train_hours N` lưu checkpoint rồi dừng sạch trước khi hết phiên; chạy lại lệnh để train tiếp.
+## Kiểm thử
 
-### Nhãn lệch trang
+```bash
+pip install -r requirements-dev.txt
+ruff check . && pytest tests
+```
 
-Khoảng 16% số trang của `meddiesOCR` có nhãn trượt sang trang bên cạnh, vì email trong văn bản
-đã bị thay bằng địa chỉ `example.com` nhưng trang vẫn được cắt theo offset cũ.
-`data.skip_shifted_labels: true` bỏ các trang này khỏi train/val. `eval.py` luôn chấm đủ tập
-test và báo thêm `aligned_labels_only` cho các trang không bị trượt.
+## Nguồn
 
-Preprocessing dùng đúng cấu hình model: dynamic tiling tối đa 4 ô 448×448 và thêm
-thumbnail toàn trang khi có nhiều ô. FlashAttention 2 là tùy chọn: nếu package `flash-attn` đã được cài tương thích với
-CUDA/PyTorch, loader sẽ dùng nó; nếu không sẽ tự fallback. Có thể cài riêng bằng
-`pip install flash-attn --no-build-isolation` sau khi cài requirements.
+- [PaddleOCR và PP-OCRv6](https://github.com/PaddlePaddle/PaddleOCR) (Apache 2.0): kiến trúc, trọng số gốc, công cụ train.
+- [ocr_scan_vi_01](https://huggingface.co/datasets/ademax/ocr_scan_vi_01): dòng scan thật; trang dữ liệu **không ghi giấy phép**.
+- [Wikipedia tiếng Việt](https://huggingface.co/datasets/wikimedia/wikipedia) (CC BY-SA): văn bản để tạo ảnh chữ.
+- Bộ đọc dùng để so sánh: [PP-OCRv5 tiếng Việt](https://huggingface.co/dekthedev/PP-OCRv5-mobile-rec-vi-synth-RK3588),
+  [PP-OCRv6 medium tiếng Việt](https://huggingface.co/tieubaoca/pp-ocrv6-medium-rec-vietnamese), Tesseract.
 
-API FastAPI/Tesseract từ skeleton vẫn được giữ nguyên và có thể chạy bằng
-`uvicorn app.main:app --reload`.
+Repo không chứa dữ liệu hay trọng số model.

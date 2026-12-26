@@ -1,5 +1,7 @@
 # OCR-RT agent instructions
 
+Current goal (since 2026-12-26): an offline Vietnamese OCR for Android built on PP-OCRv6 tiny that also flags lines it may have misread. Follow `docs/KE_HOACH.md`. Earlier work (Vintern full-page pipeline, Tesseract API) lives in `legacy/` for reference only.
+
 When working anywhere in this repository:
 
 - Use the `maintain-ocr-rt` skill.
