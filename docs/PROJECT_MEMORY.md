@@ -31,7 +31,7 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 - Paddle 3.3 sinh `linear_v2` mà paddle2onnx không hỗ trợ; dùng `export/export_model.py`.
 - `make_lines.py` phải tạo tiến trình bằng `spawn`; `fork` sau khi dùng OpenCV bị treo.
 - Dừng train bằng `kill` để sót tiến trình đọc dữ liệu vẫn giữ bộ nhớ GPU.
-- Colab miễn phí có thể thu máy sau chưa tới một giờ; phải sao lưu checkpoint trong lúc train.
+- Colab thu máy sau khoảng 20 phút nếu không có lệnh nào chạy qua notebook, kể cả khi tiến trình nền đang train và máy trả phí. Phải gọi một lệnh `exec` mỗi 3 phút và sao lưu checkpoint trong lúc train.
 
 ## Pending
 

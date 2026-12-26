@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dựng máy Colab: môi trường, trọng số gốc, dữ liệu dòng chữ. Chạy trong /content cùng các file của scripts/phase2.
+# Dựng máy Colab: môi trường, trọng số gốc, dữ liệu dòng chữ. Chạy trong /content cùng các file của training/.
 # Bộ tạo dữ liệu dùng hạt giống cố định nên dựng lại ra cùng tập train/val.
 cd /content; H=https://huggingface.co; PP=PaddleOCR
 curl -sL -o wiki0.parquet $H/datasets/wikimedia/wikipedia/resolve/main/20231101.vi/train-00000-of-00004.parquet &

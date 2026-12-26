@@ -13,3 +13,9 @@ python score_reviewed.py                    # chấm 400 dòng đầu bằng nh�
 ```
 
 `score_reviewed.py` cần `out_v5vi_clean.json`, vì 28 nhãn sai được thay bằng kết quả đọc đúng của model đó.
+
+Chấm một model mới trên cùng 400 dòng (CER, tốc độ, khả năng tự phát hiện dòng sai):
+
+```bash
+python score_finetuned.py model.onnx vi_dict.txt gt400_reviewed.json test.parquet ket_qua.json
+```
