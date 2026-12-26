@@ -1,4 +1,4 @@
-# Một GPU RTX PRO 6000 96 GB (Kaggle): BF16, batch hiệu dụng 2 x 8 = 16 như cấu hình 2 x T4.
+# Một GPU RTX PRO 6000 96 GB: BF16, batch hiệu dụng 2 x 8 = 16 như cấu hình 2 x T4.
 model:
   name: 5CD-AI/Vintern-1B-v3_5
   use_flash_attention: true
