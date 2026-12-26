@@ -70,6 +70,7 @@ Cách đo và khoảng tin cậy: [kết quả giai đoạn 1](docs/research/ket
 - [x] So sánh các model có sẵn, thử cách phát hiện dòng sai
 - [x] Tạo dữ liệu, mở rộng bộ ký tự
 - [ ] Train model tiếng Việt và chấm trên tập test ← *đang ở đây*
+- [ ] Trang demo trên GitHub Pages (đã chạy được trên máy, chưa công khai)
 - [ ] Nén model, đo tốc độ trên điện thoại
 - [ ] Hoàn thiện phần cảnh báo chỗ nghi sai
 - [ ] App Android chạy offline
@@ -83,7 +84,16 @@ Kế hoạch đầy đủ và điều kiện qua từng bước: [docs/KE_HOACH.
 ```bash
 pip install -r requirements-dev.txt
 ruff check . && pytest tests
+node --test web/ocr.test.mjs
 ```
+
+**Trang demo:** đặt `det.onnx` (PP-OCRv6 tiny det) và `rec.onnx` (model đọc chữ đã xuất) vào `web/models/`, rồi:
+
+```bash
+python -m http.server 8765 --directory web
+```
+
+Trang xuất được chữ thường và Markdown. Tiêu đề, gạch đầu dòng và đoạn văn được suy ra từ vị trí dòng, chưa dựng lại bảng.
 
 **Train và xuất model** (Linux, GPU NVIDIA còn trống khoảng 8 GB; đã chạy trên Colab T4). Chép các file trong `training/` và `export/` vào `/content`, rồi:
 
@@ -100,6 +110,7 @@ bash export_onnx.sh output/tiny_vi/best_accuracy export_tiny # xuất ONNX và s
 benchmarks/   so sánh các model có sẵn, thử cách phát hiện dòng sai
 training/     tạo ảnh dòng chữ, đổi bộ ký tự, cấu hình train
 export/       xuất sang ONNX
+web/          trang demo chạy model ngay trong trình duyệt
 tests/        kiểm thử phần dữ liệu và bộ ký tự
 docs/         kế hoạch, kết quả, tài liệu đã đọc
 legacy/       hướng cũ: Vintern đọc cả trang và API Tesseract

@@ -15,6 +15,9 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 - Tập test: 400 dòng đầu của tập test `ademax/ocr_scan_vi_01`, nhãn đã soát (44 dòng được sửa). Giấy phép bộ dữ liệu không ghi rõ.
 - Ưu tiên văn bản thường; bảng biểu chỉ đo khả năng đọc chữ và số trong ô, chưa dựng lại hàng cột.
 
+- Demo web (`web/`): chạy ONNX Runtime Web một luồng trong Web Worker, ảnh không rời máy. Bản công khai chỉ dùng model train bằng dữ liệu tự tạo, vì `ocr_scan_vi_01` không ghi giấy phép.
+- Markdown (`toMarkdown` trong `web/ocr.js`) suy ra bằng luật từ vị trí dòng và cách đánh số; chưa dựng bảng.
+
 ## Verified results
 
 - Các model có sẵn và tín hiệu nghi ngờ: `docs/research/ket-qua-giai-doan-1.md`.

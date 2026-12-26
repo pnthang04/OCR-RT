@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OCR-RT · Đọc giấy tờ tiếng Việt ngay trên máy bạn</title>
+<meta name="description" content="Đọc chữ tiếng Việt từ ảnh giấy tờ ngay trong trình duyệt và chỉ ra chỗ có thể đọc sai. Ảnh không rời khỏi máy bạn.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f5c4d'/><path d='M8 10h16M8 16h16M8 22h9' stroke='white' stroke-width='2.6' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Đọc giấy tờ tiếng Việt, ngay trên máy bạn</h1>
+  <p>Chọn ảnh, nhận lại chữ. Dòng nào có thể đọc sai sẽ được <mark>tô vàng</mark> để bạn xem lại. Ảnh không rời khỏi máy.</p>
+  <div class="actions">
+    <label class="button primary" for="file">Chọn hoặc chụp ảnh</label>
+    <input id="file" type="file" accept="image/*">
+    <button id="sample" class="button" type="button">Thử với trang mẫu</button>
+  </div>
+  <p id="status" role="status" aria-live="polite">Đang tải model…</p>
+  <progress id="progress" max="1" value="0" hidden></progress>
+</header>
+<main id="result" hidden>
+  <section aria-label="Ảnh gốc">
+    <div id="stage"><canvas id="page"></canvas><svg id="overlay" aria-hidden="true"></svg></div>
+  </section>
+  <section aria-label="Chữ đọc được">
+    <div class="bar">
+      <p id="summary"></p>
+      <div class="copies">
+        <button id="copy" class="button" type="button">Sao chép chữ</button>
+        <button id="copy-md" class="button" type="button">Sao chép Markdown</button>
+      </div>
+    </div>
+    <ol id="lines"></ol>
+    <p class="hint">Bấm vào chữ để sửa. Khung trên ảnh sẽ sáng lên theo dòng bạn chọn.</p>
+  </section>
+</main>
+<footer>
+  <p>Bản thử nghiệm. Phù hợp với chữ in; chưa hỗ trợ chữ viết tay và bảng biểu. Tiêu đề và đoạn trong bản Markdown được đoán từ vị trí dòng. Dòng không tô vàng vẫn có thể sai.</p>
+  <p><a href="https://github.com/pnthang04/OCR-RT">Mã nguồn và kết quả đo</a> · Dựa trên <a href="https://github.com/PaddlePaddle/PaddleOCR">PP-OCRv6 tiny</a> (Apache 2.0)</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
