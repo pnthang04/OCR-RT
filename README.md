@@ -31,7 +31,7 @@ torchrun --nproc_per_node=2 train.py --config configs/vintern_ocr.yaml
 bash scripts/train_distributed.sh
 
 # Eval
-python eval.py --checkpoint <checkpoint_path>
+python eval.py --checkpoint <checkpoint_path> --batch_size 16
 ```
 
 `train.py` tự resume checkpoint mới nhất trong `outputs/`. Để kiểm tra nhanh tối đa
@@ -47,10 +47,20 @@ NUM_GPUS=2 CONFIG=configs/vintern_ocr.yaml bash scripts/train_distributed.sh
 Batch hiệu dụng bằng `per_device_train_batch_size × gradient_accumulation_steps × số GPU`;
 với config mặc định là `1 × 8 × 2 = 16`. Mỗi process chỉ dùng một GPU, còn Trainer
 tự chia dữ liệu giữa các rank, đồng bộ gradient và chỉ lưu checkpoint ở process chính.
-Trên hai Tesla T4 16 GB, batch mỗi GPU là 1 và FP16 là cấu hình an toàn ban đầu cho
-full fine-tune. Training có trần 20 epochs; early stopping theo `eval_loss` có
+Trọng số luôn ở FP32, còn FP16/BF16 chỉ dùng trong autocast. Trên Tesla T4 16 GB cần
+batch 1, gradient checkpointing và AdamW 8-bit (`optim: adamw_bnb_8bit`); đo được đỉnh
+khoảng 12,4 GiB với các trang dài nhất. Training có trần 20 epochs; early stopping theo `eval_loss` có
 patience 8 lần đánh giá và Trainer tự nạp lại checkpoint tốt nhất khi kết thúc.
 Thanh tiến độ tqdm được bật; loss, learning rate và epoch được cập nhật/log mỗi 10 steps.
+
+`train.py --max_train_hours N` lưu checkpoint rồi dừng sạch trước khi hết phiên; chạy lại lệnh để train tiếp.
+
+### Nhãn lệch trang
+
+Khoảng 16% số trang của `meddiesOCR` có nhãn trượt sang trang bên cạnh, vì email trong văn bản
+đã bị thay bằng địa chỉ `example.com` nhưng trang vẫn được cắt theo offset cũ.
+`data.skip_shifted_labels: true` bỏ các trang này khỏi train/val. `eval.py` luôn chấm đủ tập
+test và báo thêm `aligned_labels_only` cho các trang không bị trượt.
 
 Preprocessing dùng đúng cấu hình model: dynamic tiling tối đa 4 ô 448×448 và thêm
 thumbnail toàn trang khi có nhiều ô. FlashAttention 2 là tùy chọn: nếu package `flash-attn` đã được cài tương thích với

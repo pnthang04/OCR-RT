@@ -1,0 +1,42 @@
+# Một GPU RTX PRO 6000 96 GB (Kaggle): BF16, batch hiệu dụng 2 x 8 = 16 như cấu hình 2 x T4.
+model:
+  name: 5CD-AI/Vintern-1B-v3_5
+  use_flash_attention: true
+  attn_implementation: sdpa
+  image_size: 448
+  max_dynamic_patches: 4
+
+data:
+  train_file: data/processed/train.jsonl
+  val_file: data/processed/val.jsonl
+  test_file: data/processed/test.jsonl
+  max_length: 4096
+  # Bỏ khỏi train/val các trang có nhãn trượt trang do email bị ẩn danh; test vẫn giữ đủ.
+  skip_shifted_labels: true
+
+training:
+  output_dir: outputs
+  # Trần tối đa; early stopping thường sẽ kết thúc trước mốc này.
+  epochs: 20
+  learning_rate: 5.0e-6
+  per_device_train_batch_size: 2
+  per_device_eval_batch_size: 8
+  gradient_accumulation_steps: 8
+  gradient_checkpointing: false
+  bf16: true
+  fp16: false
+  save_steps: 500
+  eval_steps: 500
+  logging_steps: 10
+  logging_first_step: true
+  disable_tqdm: false
+  max_grad_norm: 1.0
+  optim: adamw_torch_fused
+  seed: 42
+  save_total_limit: 3
+  resume_from_checkpoint: auto
+  dataloader_num_workers: 16
+  ddp_backend: nccl
+  ddp_timeout: 1800
+  early_stopping_patience: 8
+  early_stopping_threshold: 0.0

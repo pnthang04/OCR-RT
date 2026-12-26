@@ -4,12 +4,20 @@ from __future__ import annotations
 import argparse
 import inspect
 import os
+import time
 from pathlib import Path
 
 import torch
-from transformers import EarlyStoppingCallback, Trainer, TrainingArguments, set_seed
+from transformers import EarlyStoppingCallback, Trainer, TrainerCallback, TrainingArguments, set_seed
 
-from src.vintern_ocr import OCRCollator, OCRDataset, load_model_and_tokenizer, read_config, resolve_dtype
+from src.vintern_ocr import (
+    OCRCollator,
+    OCRDataset,
+    load_model_and_tokenizer,
+    read_config,
+    resolve_dtype,
+    use_answer_only_loss,
+)
 
 
 def latest_checkpoint(output_dir: str, value):
@@ -25,10 +33,36 @@ def evaluation_strategy_argument() -> str:
     return "eval_strategy" if "eval_strategy" in parameters else "evaluation_strategy"
 
 
+class TimeLimitCallback(TrainerCallback):
+    """Lưu checkpoint rồi dừng sạch trước khi hết phiên GPU (Kaggle/Colab giới hạn giờ)."""
+
+    def __init__(self, max_hours: float):
+        self.deadline = time.monotonic() + max_hours * 3600
+
+    def on_step_end(self, args, state, control, **kwargs):
+        expired = torch.tensor(float(time.monotonic() >= self.deadline), device=args.device)
+        if args.world_size > 1:
+            # Mọi rank phải dừng ở cùng một step, nếu không DDP sẽ treo.
+            torch.distributed.all_reduce(expired, op=torch.distributed.ReduceOp.MAX)
+        if expired.item():
+            control.should_evaluate = control.should_save = control.should_training_stop = True
+        return control
+
+
+def set_gradient_checkpointing(model, enabled: bool) -> None:
+    # InternVLChatModel không khai báo supports_gradient_checkpointing, nên phải bật ở từng
+    # submodule thay vì qua TrainingArguments. Encoder của InternViT mặc định là True.
+    model.vision_model.encoder.gradient_checkpointing = enabled
+    if enabled:
+        model.language_model.gradient_checkpointing_enable({"use_reentrant": False})
+    model.language_model.config.use_cache = False
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="configs/vintern_ocr.yaml")
     parser.add_argument("--max_samples", type=int)
+    parser.add_argument("--max_train_hours", type=float, help="Lưu checkpoint và dừng sau số giờ này.")
     args = parser.parse_args()
     config = read_config(args.config)
     train_cfg, model_cfg, data_cfg = config["training"], config["model"], config["data"]
@@ -40,16 +74,16 @@ def main() -> None:
         raise RuntimeError(f"Rank {local_rank} không thấy GPU CUDA nào.")
     set_seed(train_cfg["seed"])
     dtype = resolve_dtype(train_cfg["bf16"], train_cfg["fp16"])
+    # Trọng số luôn FP32, precision thấp chỉ dùng trong autocast: GradScaler không unscale được
+    # gradient FP16, còn BF16 thuần làm tròn mất các update nhỏ ở learning rate 5e-6.
     model, tokenizer, attention = load_model_and_tokenizer(
-        model_cfg["name"], dtype, model_cfg.get("use_flash_attention", True)
+        model_cfg["name"], torch.float32, model_cfg.get("use_flash_attention", True),
+        model_cfg.get("attn_implementation"),
     )
-    print(f"Attention: {attention}; dtype: {dtype}")
+    print(f"Attention: {attention}; trọng số: float32; autocast: {dtype}")
     model.img_context_token_id = tokenizer.convert_tokens_to_ids("<IMG_CONTEXT>")
-    if train_cfg["gradient_checkpointing"]:
-        model.vision_model.gradient_checkpointing = True
-        model.language_model.gradient_checkpointing_enable()
-        model.config.use_cache = False
-        model.language_model.enable_input_require_grads()
+    set_gradient_checkpointing(model, train_cfg["gradient_checkpointing"])
+    use_answer_only_loss(model)
     trainable = sum(parameter.numel() for parameter in model.parameters() if parameter.requires_grad)
     total = sum(parameter.numel() for parameter in model.parameters())
     if trainable != total:
@@ -58,10 +92,13 @@ def main() -> None:
         print(f"Full fine-tune: {trainable:,}/{total:,} tham số trainable (100%).")
     common = dict(
         tokenizer=tokenizer, model=model, max_length=data_cfg["max_length"],
-        image_size=model_cfg["image_size"], max_patches=model_cfg["max_dynamic_patches"]
+        image_size=model_cfg["image_size"], max_patches=model_cfg["max_dynamic_patches"],
+        skip_shifted_labels=data_cfg.get("skip_shifted_labels", False),
     )
     train_data = OCRDataset(data_cfg["train_file"], **common)
     val_data = OCRDataset(data_cfg["val_file"], **common)
+    if local_rank == 0:
+        print(f"Số trang sau khi lọc nhãn lệch: train={len(train_data)}, val={len(val_data)}")
     if args.max_samples:
         train_data.rows = train_data.rows[:args.max_samples]
         val_data.rows = val_data.rows[:args.max_samples]
@@ -72,7 +109,8 @@ def main() -> None:
         per_device_train_batch_size=train_cfg["per_device_train_batch_size"],
         per_device_eval_batch_size=train_cfg["per_device_eval_batch_size"],
         gradient_accumulation_steps=train_cfg["gradient_accumulation_steps"],
-        gradient_checkpointing=train_cfg["gradient_checkpointing"],
+        optim=train_cfg.get("optim", "adamw_torch"),
+        warmup_steps=train_cfg.get("warmup_steps", 0),
         bf16=dtype == torch.bfloat16, fp16=dtype == torch.float16,
         save_steps=train_cfg["save_steps"], eval_steps=train_cfg["eval_steps"],
         logging_steps=train_cfg["logging_steps"], max_grad_norm=train_cfg["max_grad_norm"],
@@ -97,6 +135,8 @@ def main() -> None:
             early_stopping_threshold=train_cfg.get("early_stopping_threshold", 0.0),
         )
     ]
+    if args.max_train_hours:
+        callbacks.append(TimeLimitCallback(args.max_train_hours))
     trainer = Trainer(
         model=model, args=training_args, train_dataset=train_data, eval_dataset=val_data,
         data_collator=OCRCollator(tokenizer.pad_token_id), tokenizer=tokenizer,
@@ -114,6 +154,8 @@ def main() -> None:
             f"{train_cfg['gradient_accumulation_steps']} x {world_size})"
         )
     trainer.train(resume_from_checkpoint=latest_checkpoint(train_cfg["output_dir"], train_cfg["resume_from_checkpoint"]))
+    if torch.cuda.is_available():
+        print(f"Rank {local_rank}: peak VRAM {torch.cuda.max_memory_allocated() / 1024**3:.2f} GiB")
     final_dir = Path(train_cfg["output_dir"]) / "final"
     trainer.save_model(final_dir)
     trainer.accelerator.wait_for_everyone()

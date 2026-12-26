@@ -1,6 +1,7 @@
 model:
   name: 5CD-AI/Vintern-1B-v3_5
   use_flash_attention: true
+  attn_implementation: sdpa
   image_size: 448
   max_dynamic_patches: 4
 
@@ -9,6 +10,8 @@ data:
   val_file: data/processed/val.jsonl
   test_file: data/processed/test.jsonl
   max_length: 4096
+  # Bỏ khỏi train/val các trang có nhãn trượt trang do email bị ẩn danh; test vẫn giữ đủ.
+  skip_shifted_labels: true
 
 training:
   output_dir: outputs
@@ -28,6 +31,8 @@ training:
   logging_first_step: true
   disable_tqdm: false
   max_grad_norm: 1.0
+  # Trọng số FP32 + AdamW thường cần ~14 GiB trước cả activation, không vừa T4; bản 8-bit thì vừa.
+  optim: adamw_bnb_8bit
   seed: 42
   save_total_limit: 3
   resume_from_checkpoint: auto
