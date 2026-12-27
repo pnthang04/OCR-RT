@@ -147,13 +147,26 @@ class MainActivity : ComponentActivity() {
                     progress.isIndeterminate = false
                     progress.max = found.size
                 }
-                for ((index, box) in found.withIndex()) {
+                // Lượt một hiện chữ sớm nhất có thể, lượt hai mới đọc lại để tìm dòng đáng ngờ.
+                val lines = found.map(page::cropLine)
+                val texts = lines.mapIndexed { index, line ->
                     if (current != job.get()) return@execute
-                    val reading = engine().readLine(page.cropLine(box))
+                    engine().read(line).also { text ->
+                        post(current) {
+                            if (text.isNotEmpty()) addLine(index, text)
+                            progress.progress = index + 1
+                            status.text = "Đang đọc dòng ${index + 1}/${found.size}…"
+                        }
+                    }
+                }
+                post(current) { if (fields.isNotEmpty()) copies.visibility = View.VISIBLE }
+                for ((index, line) in lines.withIndex()) {
+                    if (current != job.get()) return@execute
+                    val others = if (texts[index].isEmpty()) emptyList() else engine().recheck(line, texts[index])
                     post(current) {
-                        if (reading.text.isNotEmpty()) addLine(index, reading)
+                        if (others.isNotEmpty()) markDoubtful(index, others)
                         progress.progress = index + 1
-                        status.text = "Đang đọc dòng ${index + 1}/${found.size}…"
+                        status.text = "Đã đọc xong. Đang kiểm tra lại dòng ${index + 1}/${found.size}…"
                     }
                 }
                 val seconds = (SystemClock.elapsedRealtime() - started) / 1000.0
@@ -179,18 +192,17 @@ class MainActivity : ComponentActivity() {
             status.text = "Không tìm thấy chữ. Hãy thử ảnh rõ và gần hơn."
             return
         }
-        copies.visibility = View.VISIBLE
         val review = if (doubts > 0) "$doubts dòng nên xem lại" else "không có dòng nào bị nghi ngờ"
-        status.text = String.format(Locale("vi"), "%d dòng, %s. Đọc trong %.1f giây.", fields.size, review, seconds)
+        status.text = String.format(Locale("vi"), "%d dòng, %s. Xong trong %.1f giây.", fields.size, review, seconds)
     }
 
-    private fun addLine(index: Int, reading: Reading) {
+    private fun addLine(index: Int, text: String) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(2), dp(12), dp(4))
         }
         val field = EditText(this).apply {
-            setText(reading.text)
+            setText(text)
             textSize = 16f
             background = null
             setPadding(0, dp(6), 0, dp(4))
@@ -198,20 +210,22 @@ class MainActivity : ComponentActivity() {
             setOnFocusChangeListener { _, focused -> if (focused) pageView.activate(index) }
         }
         row.addView(field)
-        if (reading.doubtful) {
-            doubts++
-            row.setBackgroundColor(DOUBT)
-            pageView.markDoubtful(index)
-            row.addView(
-                TextView(this).apply {
-                    text = "Nên xem lại. Cũng có thể là: " + reading.others.joinToString(" · ") { it.ifEmpty { "(trống)" } }
-                    textSize = 13f
-                    setTextColor(DOUBT_TEXT)
-                },
-            )
-        }
         fields[index] = field
         list.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(2) })
+    }
+
+    private fun markDoubtful(index: Int, others: List<String>) {
+        val row = fields[index]?.parent as? LinearLayout ?: return
+        doubts++
+        row.setBackgroundColor(DOUBT)
+        pageView.markDoubtful(index)
+        row.addView(
+            TextView(this).apply {
+                text = "Nên xem lại. Cũng có thể là: " + others.joinToString(" · ") { it.ifEmpty { "(trống)" } }
+                textSize = 13f
+                setTextColor(DOUBT_TEXT)
+            },
+        )
     }
 
     private fun clearChoice() {

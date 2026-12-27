@@ -39,6 +39,7 @@ android {
     }
     testBuildType = "release"
     sourceSets["main"].assets.srcDir(bundledFiles)
+    packaging { jniLibs { useLegacyPackaging = true } } // nén thư viện ONNX Runtime để file APK nhỏ hơn
     androidResources { noCompress += "onnx" }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

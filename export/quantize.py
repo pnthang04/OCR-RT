@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import onnxruntime as ort
-from onnxruntime.quantization import CalibrationDataReader, CalibrationMethod, QuantFormat, QuantType, quantize_dynamic, quantize_static
+from onnxruntime.quantization import CalibrationDataReader, QuantFormat, QuantType, quantize_dynamic, quantize_static
 from onnxruntime.quantization.shape_inference import quant_pre_process
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks"))
@@ -84,20 +84,13 @@ def main():
         "dynamic_matmul": lambda out: quantize_dynamic(prepared, out, op_types_to_quantize=["MatMul", "Gemm"], per_channel=True),
         "static_conv": lambda out: quantize_static(prepared, out, Lines(name, load(calibration)), op_types_to_quantize=["Conv"], **static),
         "static_all": lambda out: quantize_static(prepared, out, Lines(name, load(calibration)), op_types_to_quantize=["Conv", "MatMul", "Gemm"], **static),
-        "static_all_percentile": lambda out: quantize_static(
-            prepared, out, Lines(name, load(calibration)[:60]), op_types_to_quantize=["Conv", "MatMul", "Gemm"],
-            calibrate_method=CalibrationMethod.Percentile, extra_options={"CalibPercentile": 99.99}, **static,
-        ),
     }
     lines = load(val)
     report("gốc", source, evaluate(source, chars, lines))
     for tag, build in builds.items():
         out = folder / f"{tag}.onnx"
-        try:
-            build(str(out))
-            report(tag, out, evaluate(out, chars, lines))
-        except Exception as error:  # một cách nén không hợp với model thì vẫn thử các cách còn lại
-            print(f"{tag}: lỗi {type(error).__name__}: {str(error)[:200]}", flush=True)
+        build(str(out))
+        report(tag, out, evaluate(out, chars, lines))
 
 
 if __name__ == "__main__":

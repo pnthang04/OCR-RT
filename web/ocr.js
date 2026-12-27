@@ -299,21 +299,19 @@ export class Reader {
     return findBoxes(out.data, out.dims[3], out.dims[2], img.width, img.height);
   }
 
-  async readOnce(line) {
+  async read(line) {
     const out = await this.run(this.rec, recInput(line));
-    return ctcDecode(out.data, out.dims[1], out.dims[2], this.chars);
+    return ctcDecode(out.data, out.dims[1], out.dims[2], this.chars).text;
   }
 
-  /** Đọc một dòng; `others` là các cách đọc khác nhau khi đọc lại. Có cách đọc khác thì đáng xem lại. */
-  async readLine(line, check = true) {
-    const [first, ...rest] = check ? lineViews(line) : [line];
-    const main = await this.readOnce(first);
+  /** Đọc lại một dòng theo ba cách nhìn khác. Trả về các cách đọc khác với `text`; có thì dòng đó đáng xem lại. */
+  async recheck(line, text) {
     const others = new Set();
-    for (const view of rest) {
-      const { text } = await this.readOnce(view);
-      if (trimEnd(text) !== trimEnd(main.text)) others.add(text);
+    for (const view of lineViews(line).slice(1)) {
+      const again = await this.read(view);
+      if (trimEnd(again) !== trimEnd(text)) others.add(again);
     }
-    return { ...main, others: [...others], doubtful: others.size > 0 };
+    return [...others];
   }
 }
 

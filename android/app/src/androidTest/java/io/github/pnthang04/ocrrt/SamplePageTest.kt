@@ -34,8 +34,13 @@ class SamplePageTest {
             val started = SystemClock.elapsedRealtime()
             val boxes = reader.detect(page)
             val found = SystemClock.elapsedRealtime()
-            val lines = boxes.map { TextLine(it, reader.readLine(page.cropLine(it)).text) }
-            Log.i("OCR-RT", "tìm dòng ${found - started} ms, đọc ${boxes.size} dòng ${SystemClock.elapsedRealtime() - found} ms")
+            val crops = boxes.map(page::cropLine)
+            val lines = boxes.zip(crops) { box, crop -> TextLine(box, reader.read(crop)) }
+            val read = SystemClock.elapsedRealtime()
+            val doubtful = lines.zip(crops) { line, crop -> reader.recheck(crop, line.text) }.count { it.isNotEmpty() }
+            val checked = SystemClock.elapsedRealtime()
+            Log.i("OCR-RT", "tìm dòng ${found - started} ms, đọc ${boxes.size} dòng ${read - found} ms, đọc lại ${checked - read} ms")
+            assertTrue("quá nhiều dòng bị nghi ngờ: $doubtful", doubtful <= 4)
             val markdown = toMarkdown(lines)
             Log.i("OCR-RT", markdown)
             assertEquals(18, boxes.size)
@@ -70,7 +75,7 @@ class SamplePageTest {
             scenario.onActivity { activity ->
                 views(activity.window.decorView).filterIsInstance<Button>().first { it.text == "Trang mẫu" }.performClick()
             }
-            waitFor("Đọc trong")
+            waitFor("Xong trong")
             assertTrue("THÔNG BÁO" in texts())
             instrumentation.waitForIdleSync()
             SystemClock.sleep(700)

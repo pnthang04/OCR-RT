@@ -26,25 +26,27 @@ function activate(index) {
   results[index]?.shape.classList.add("active");
 }
 
-function addLine(index) {
-  const { read, shape } = results[index];
+function addLine(index, read) {
   const item = document.createElement("li");
   const text = document.createElement("span");
   text.className = "text";
-  text.textContent = read.text;
+  text.textContent = read;
   text.contentEditable = "plaintext-only";
   text.spellcheck = false;
   text.addEventListener("focus", () => activate(index));
   item.append(text);
-  if (read.doubtful) {
-    item.classList.add("doubt");
-    shape.classList.add("doubt");
-    const note = document.createElement("small");
-    note.textContent = `Nên xem lại. Cũng có thể là: ${read.others.map((other) => other || "(trống)").join(" · ")}`;
-    item.append(note);
-  }
   results[index].item = item;
   $("lines").append(item);
+}
+
+function markDoubtful(index, others) {
+  const { item, shape } = results[index];
+  results[index].doubtful = true;
+  item.classList.add("doubt");
+  shape.classList.add("doubt");
+  const note = document.createElement("small");
+  note.textContent = `Nên xem lại. Cũng có thể là: ${others.map((other) => other || "(trống)").join(" · ")}`;
+  item.append(note);
 }
 
 async function process(source) {
@@ -94,7 +96,7 @@ function showBoxes(boxes) {
 function showSummary(ms) {
   finish(`Xong trong ${(ms / 1000).toFixed(1).replace(".", ",")} giây.`);
   const shown = results.filter((r) => r.item);
-  const doubts = shown.filter((r) => r.read.doubtful).length;
+  const doubts = shown.filter((r) => r.doubtful).length;
   $("summary").textContent = shown.length
     ? `${shown.length} dòng, ${doubts ? `${doubts} dòng nên xem lại` : "không có dòng nào bị nghi ngờ"}.`
     : "Không tìm thấy chữ. Hãy thử ảnh rõ và gần hơn.";
@@ -109,9 +111,12 @@ worker.addEventListener("message", ({ data }) => {
   if (data.job !== job) return;
   if (data.type === "boxes") showBoxes(data.boxes);
   else if (data.type === "line") {
-    results[data.index].read = data.read;
-    if (data.read.text) addLine(data.index);
+    if (data.text) addLine(data.index, data.text);
     status(`Đang đọc dòng ${data.index + 1}/${results.length}…`, (data.index + 1) / results.length);
+  } else if (data.type === "read") console.info(`Hiện hết chữ: ${Math.round(data.ms)} ms`);
+  else if (data.type === "checked") {
+    if (data.others.length) markDoubtful(data.index, data.others);
+    status(`Đã đọc xong. Đang kiểm tra lại dòng ${data.index + 1}/${results.length}…`, (data.index + 1) / results.length);
   } else if (data.type === "done") showSummary(data.ms);
   else if (data.type === "error") finish(`Không đọc được ảnh này: ${data.message}`);
 });

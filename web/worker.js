@@ -23,10 +23,21 @@ addEventListener("message", async ({ data: { job, img } }) => {
     const begin = performance.now();
     const boxes = await reader.detect(img);
     postMessage({ type: "boxes", job, boxes });
-    for (let index = 0; index < boxes.length; index++) {
+    // Lượt một hiện chữ sớm nhất có thể, lượt hai mới đọc lại để tìm dòng đáng ngờ.
+    const lines = boxes.map((box) => cropLine(img, box));
+    const texts = [];
+    for (let index = 0; index < lines.length; index++) {
       await breathe(); // nhường chỗ để nhận ảnh mới
       if (job !== latest) return;
-      postMessage({ type: "line", job, index, read: await reader.readLine(cropLine(img, boxes[index])) });
+      texts.push(await reader.read(lines[index]));
+      postMessage({ type: "line", job, index, text: texts[index] });
+    }
+    postMessage({ type: "read", job, ms: performance.now() - begin });
+    for (let index = 0; index < lines.length; index++) {
+      await breathe();
+      if (job !== latest) return;
+      const others = texts[index] ? await reader.recheck(lines[index], texts[index]) : [];
+      postMessage({ type: "checked", job, index, others });
     }
     postMessage({ type: "done", job, ms: performance.now() - begin });
   } catch (error) {

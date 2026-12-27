@@ -9,11 +9,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Kết quả đọc một dòng. `others` là các cách đọc khác khi đọc lại; có cách đọc khác thì đáng xem lại. */
-data class Reading(val text: String, val others: List<String>) {
-    val doubtful get() = others.isNotEmpty()
-}
-
 /** Ảnh đã chuẩn hoá thành tensor BGR dạng CHW. */
 class Input(val data: FloatArray, val width: Int, val height: Int)
 
@@ -82,15 +77,13 @@ class Reader(det: ByteArray, rec: ByteArray, dictionary: String) : AutoCloseable
         findBoxes(prob, shape[3].toInt(), shape[2].toInt(), img.width, img.height)
     }
 
-    private fun readOnce(line: Raster): String = run(rec, recInput(line)) { probs, shape ->
+    fun read(line: Raster): String = run(rec, recInput(line)) { probs, shape ->
         ctcDecode(probs, shape[1].toInt(), shape[2].toInt(), chars)
     }
 
-    fun readLine(line: Raster): Reading {
-        val texts = line.lineViews().map(::readOnce)
-        val main = texts.first()
-        return Reading(main, texts.drop(1).filter { trimEnd(it) != trimEnd(main) }.distinct())
-    }
+    /** Đọc lại một dòng theo ba cách nhìn khác. Trả về các cách đọc khác với `text`; có thì dòng đó đáng xem lại. */
+    fun recheck(line: Raster, text: String): List<String> =
+        line.lineViews().drop(1).map(::read).filter { trimEnd(it) != trimEnd(text) }.distinct()
 
     override fun close() {
         det.close()
