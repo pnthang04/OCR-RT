@@ -3,7 +3,7 @@
 > **Mục tiêu:** chụp giấy tờ tiếng Việt, đọc ngay trên điện thoại không cần mạng, và chỉ ra chỗ có thể đọc sai.
 > Phần model nhắm tới khoảng 6 MB.
 
-Trạng thái: đã duyệt ngày 26/12/2026, đang train ở giai đoạn 3. Giai đoạn 1: tín hiệu nghi ngờ đạt ngưỡng trên bản scan (70%), chưa đạt trên ảnh giả lập chụp (53%); chi tiết ở `docs/research/ket-qua-giai-doan-1.md`. Các ngưỡng bên dưới là **mục tiêu đề xuất**, chưa phải kết quả đo.
+Trạng thái: đã duyệt ngày 26/12/2026, giai đoạn 3 đã đạt ngưỡng ngày 27/12/2026 (`docs/research/ket-qua-giai-doan-3.md`). Giai đoạn 1: tín hiệu nghi ngờ đạt ngưỡng trên bản scan (70%), chưa đạt trên ảnh giả lập chụp (53%); chi tiết ở `docs/research/ket-qua-giai-doan-1.md`. Các ngưỡng bên dưới là **mục tiêu đề xuất**, chưa phải kết quả đo.
 Sau giai đoạn 1 sẽ chỉnh lại theo số thật.
 
 ## Phạm vi

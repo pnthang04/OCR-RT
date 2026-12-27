@@ -1,6 +1,6 @@
 # OCR-RT Project Memory
 
-Last verified: 2026-12-26
+Last verified: 2026-12-27
 
 ## Purpose
 
@@ -17,11 +17,13 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 
 - Demo web (`web/`): chạy ONNX Runtime Web một luồng trong Web Worker, ảnh không rời máy. Bản công khai chỉ dùng model train bằng dữ liệu tự tạo, vì `ocr_scan_vi_01` không ghi giấy phép.
 - Markdown (`toMarkdown` trong `web/ocr.js`) suy ra bằng luật từ vị trí dòng và cách đánh số; chưa dựng bảng.
+- Trang demo nằm ở nhánh `gh-pages` (kèm hai file ONNX, được người dùng duyệt); `main` không chứa trọng số.
 
 ## Verified results
 
 - Các model có sẵn và tín hiệu nghi ngờ: `docs/research/ket-qua-giai-doan-1.md`.
-- Trọng số đã đổi bộ ký tự, chưa train: độ giống 0,82 trên val thử. Sau 3.000 bước train: 0,972, dòng đúng hoàn toàn 71,2% (val đầy đủ).
+- 400 dòng test, CER scan / giả lập chụp: tiny tiếng Việt 0,54% / 1,78%; bản chỉ dữ liệu tạo 3,95% / 5,65%; PP-OCRv5 0,73% / 0,80%. Chi tiết và lưu ý: `docs/research/ket-qua-giai-doan-3.md`.
+- Tín hiệu đọc 4 lần với bản tiny: xem 20% dòng bắt 55% (scan) và 37% (giả lập chụp), chưa đạt 60%.
 - ONNX khớp Paddle, lệch tối đa 4e-5.
 - Train trên T4: khoảng 8 GB bộ nhớ, 24 phút mỗi vòng, batch 64.
 
@@ -31,11 +33,11 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 - Paddle 3.3 sinh `linear_v2` mà paddle2onnx không hỗ trợ; dùng `export/export_model.py`.
 - `make_lines.py` phải tạo tiến trình bằng `spawn`; `fork` sau khi dùng OpenCV bị treo.
 - Dừng train bằng `kill` để sót tiến trình đọc dữ liệu vẫn giữ bộ nhớ GPU.
-- Colab thu máy sau khoảng 20 phút nếu không có lệnh nào chạy qua notebook, kể cả khi tiến trình nền đang train và máy trả phí. Phải gọi một lệnh `exec` mỗi 3 phút và sao lưu checkpoint trong lúc train.
+- Colab thu máy khoảng 13–23 phút sau lần gọi lệnh cuối từ máy nhà, kể cả khi trả phí và notebook đang bận. Lượt train dài nên nộp thành job Kaggle (tự chạy đến hết, không cần giữ kết nối).
 
 ## Pending
 
-- [ ] Train đủ 6 vòng và chấm một lần trên 400 dòng test.
-- [ ] Đo lại cách tìm dòng nghi sai trên model mới; trên ảnh giả lập chụp mới đạt 53%, ngưỡng 60%.
+- [ ] Dữ liệu tạo: thêm kiểu chữ Times có dấu chồng cao và kiểu cắt sát mép trên, train lại bản công khai.
+- [ ] Cải thiện ảnh chụp và tín hiệu nghi ngờ trên bản tiny.
 - [ ] Tập test có bảng biểu và ảnh chụp thật.
 - [ ] Nén INT8, đo tốc độ trên điện thoại, app Android.

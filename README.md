@@ -4,7 +4,9 @@
 
 Phần đọc chữ là một model khoảng **2,5 MB**, fine-tune từ PP-OCRv6 tiny của PaddlePaddle.
 
-> 🚧 **Đang làm (12/2026).** Model tiếng Việt đang được train nên chưa có điểm trên tập test. App Android chưa bắt đầu.
+**[Dùng thử trong trình duyệt](https://pnthang04.github.io/OCR-RT/)** (ảnh không rời khỏi máy bạn)
+
+> 🚧 **Đang làm (12/2026).** Model tiếng Việt đã train xong và có trang demo. App Android chưa bắt đầu.
 
 ## Vấn đề
 
@@ -35,33 +37,39 @@ flowchart LR
 
 ## Kết quả
 
-### Các model có sẵn
+### Độ chính xác
 
 Tỉ lệ sai ký tự (CER) trên 400 dòng scan văn bản hành chính, càng thấp càng tốt:
 
-| Model | Bản scan | Giả lập ảnh chụp | Tốc độ mỗi dòng* |
-|---|---:|---:|---:|
-| PP-OCRv5 mobile tiếng Việt | **0,73%** | **0,80%** | 156 ms |
-| PP-OCRv6 medium tiếng Việt** | 2,09% | 36,90% | ~1.200 ms |
-| Tesseract 5 | 4,37% | 8,63% | ~240 ms |
-| PP-OCRv6 tiny, bản gốc | 15,98% | 18,02% | **27 ms** |
-| **PP-OCRv6 tiny, tiếng Việt (dự án này)** | đang train | đang train | chưa đo |
+| Model | Phần đọc chữ | Bản scan | Giả lập ảnh chụp | Tốc độ mỗi dòng* |
+|---|---:|---:|---:|---:|
+| **PP-OCRv6 tiny, tiếng Việt (dự án này)** | **2,5 MB** | **0,54%** | 1,78% | **8 ms** |
+| PP-OCRv5 mobile tiếng Việt | 8 MB | 0,73% | **0,80%** | 64 ms |
+| PP-OCRv6 medium tiếng Việt** | 62 MB | 2,09% | 36,90% | – |
+| Tesseract 5 | – | 4,37% | 8,63% | – |
+| PP-OCRv6 tiny, bản gốc | 4,4 MB | 15,98% | 18,02% | 10 ms |
 
-<sub>* Trên 2 nhân CPU của Google Colab, chưa phải điện thoại. ** Chỉ chấm 250 dòng đầu.</sub>
+<sub>* 2 luồng CPU trên máy Kaggle, chưa phải điện thoại. ** Chỉ chấm 250 dòng đầu.</sub>
 
-Mục tiêu: CER không quá 2,7%, tức kém PP-OCRv5 không quá 2 điểm.
+- **Bản scan:** sai ít hơn PP-OCRv5 và nhanh hơn khoảng 7 lần. Lưu ý: một phần dữ liệu train cùng nguồn với tập test (đã loại dòng gần trùng), nên chưa chắc giữ được lợi thế trên loại giấy tờ khác.
+- **Ảnh chụp giả lập:** vẫn kém PP-OCRv5.
+- **Trang demo dùng bản khác:** chỉ học từ dữ liệu tự tạo, vì bộ scan không ghi giấy phép. Bản đó sai 3,95% trên bản scan, chủ yếu nhầm dấu.
+
+Chi tiết: [kết quả giai đoạn 3](docs/research/ket-qua-giai-doan-3.md).
 
 ### Phát hiện dòng đọc sai
 
-Khi người dùng chỉ xem lại 20% số dòng đáng ngờ nhất (thử với PP-OCRv5):
+Tỉ lệ dòng sai tìm được khi người dùng chỉ xem lại 20% số dòng đáng ngờ nhất:
 
 | Cách chọn dòng | Bản scan | Giả lập ảnh chụp |
 |---|---:|---:|
 | Chọn ngẫu nhiên | ~20% | ~20% |
-| Dựa vào điểm tin cậy của model | 44% | 44% |
-| **Đọc lại 4 lần** | **70%** | **53%** |
+| Đọc lại 4 lần, model của dự án | 55% | 37% |
+| Đọc lại 4 lần, PP-OCRv5 | 71% | 54% |
 
-<sub>Con số là tỉ lệ dòng sai tìm được, không tính lỗi dấu câu cuối dòng.</sub>
+Với model của dự án, cách này chưa đạt mục tiêu 60%.
+
+<sub>Không tính lỗi dấu câu cuối dòng.</sub>
 
 Cách đo và khoảng tin cậy: [kết quả giai đoạn 1](docs/research/ket-qua-giai-doan-1.md).
 
@@ -69,8 +77,9 @@ Cách đo và khoảng tin cậy: [kết quả giai đoạn 1](docs/research/ket
 
 - [x] So sánh các model có sẵn, thử cách phát hiện dòng sai
 - [x] Tạo dữ liệu, mở rộng bộ ký tự
-- [ ] Train model tiếng Việt và chấm trên tập test ← *đang ở đây*
-- [ ] Trang demo trên GitHub Pages (đã chạy được trên máy, chưa công khai)
+- [x] Train model tiếng Việt và chấm trên tập test
+- [x] Trang demo trên GitHub Pages
+- [ ] Cải thiện dấu chồng và ảnh chụp ← *đang ở đây*
 - [ ] Nén model, đo tốc độ trên điện thoại
 - [ ] Hoàn thiện phần cảnh báo chỗ nghi sai
 - [ ] App Android chạy offline
@@ -120,7 +129,7 @@ legacy/       hướng cũ: Vintern đọc cả trang và API Tesseract
 
 - Chưa thử trên bảng biểu, hoá đơn, chữ viết tay hay ảnh chụp thật bằng điện thoại.
 - Tập test chỉ có văn bản hành chính. Nhãn do AI soát bằng mắt, chưa có người kiểm tra lại.
-- Cách "đọc lại 4 lần" được chọn trên chính 400 dòng này nên cần kiểm tra lại với model mới.
+- Mỗi bản mới train một lần, và chỉ đo trên một nguồn giấy tờ.
 
 ## Nguồn sử dụng
 
