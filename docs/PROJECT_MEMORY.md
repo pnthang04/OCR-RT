@@ -17,7 +17,7 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 
 - Demo web (`web/`): chạy ONNX Runtime Web một luồng trong Web Worker, ảnh không rời máy. Bản công khai chỉ dùng model train bằng dữ liệu tự tạo, vì `ocr_scan_vi_01` không ghi giấy phép.
 - Markdown (`toMarkdown` trong `web/ocr.js`) suy ra bằng luật từ vị trí dòng, cỡ chữ, cách đánh số và nét đậm (`inkDensity`: lượng mực mỗi điểm ảnh chiều dài, đậm khi hơn 1,18 lần trung vị trang; đo bề dày nét thì hỏng trên ảnh mờ). Cùng luật đó hiện tiêu đề trên màn hình (`headingLevels`). Trên 18 trang tự dựng, mỗi trang một bản nét và một bản giả lập chụp, nhận đúng 60/60 tiêu đề ở cả hai, nhưng luật đã được chỉnh khi nhìn các trang này; chưa đo trên giấy tờ thật. Chưa dựng bảng.
-- App Android (`android/`): Kotlin, phần tính toán chép đúng `web/ocr.js`, sửa một bên phải sửa cả hai và test của chúng. Hiện chữ sau một lượt đọc, rồi mới đọc lại để gắn cờ. GitHub Actions build APK và chạy app trên máy ảo ở chế độ máy bay; model lấy từ `gh-pages`. Đẩy tag `v*` thì CI đăng APK lên GitHub Releases (đã có `v0.1`, bản thử); nhớ tăng `versionCode`/`versionName` và sửa `android/RELEASE_NOTES.md` trước.
+- App Android (`android/`): Kotlin, phần tính toán chép đúng `web/ocr.js`, sửa một bên phải sửa cả hai và test của chúng. Hiện chữ sau một lượt đọc, rồi mới đọc lại để gắn cờ. GitHub Actions build APK và chạy app trên máy ảo ở chế độ máy bay; model lấy từ `gh-pages`. Đẩy tag `v*` thì CI đăng APK lên GitHub Releases (mới nhất `v0.2`, bản thử); nhớ tăng `versionCode`/`versionName` và sửa `android/RELEASE_NOTES.md` trước.
 - Trang demo nằm ở nhánh `gh-pages` (kèm hai file ONNX, được người dùng duyệt); `main` không chứa trọng số.
 
 ## Verified results
