@@ -33,7 +33,8 @@ flowchart LR
 
 1. **Dạy tiếng Việt:** bỏ 6.174 chữ Hán, thêm 92 chữ còn thiếu. Model đọc chữ giảm từ 4,4 MB còn 2,5 MB.
 2. **Tạo dữ liệu:** 150.000 ảnh dòng chữ giả lập bản scan và ảnh chụp, cộng khoảng 9.000 dòng scan thật. Dòng gần giống tập test đều bị loại.
-3. **Phát hiện chỗ nghi sai:** đọc mỗi dòng 4 lần trên ảnh biến đổi nhẹ. Các lần đọc lệch nhau là dấu hiệu nên xem lại.
+3. **Sửa phông chữ:** Times và Arial đặt dấu thanh chồng thẳng trên dấu mũ, còn phông miễn phí đặt lệch sang bên. Chỉ khác biệt này đã khiến model sai 3,57% thay vì 0% trên chữ in rõ. Dự án tự tạo phông có dấu chồng để train.
+4. **Phát hiện chỗ nghi sai:** đọc mỗi dòng 4 lần trên ảnh biến đổi nhẹ. Các lần đọc lệch nhau là dấu hiệu nên xem lại.
 
 ## Kết quả
 
@@ -53,7 +54,7 @@ Tỉ lệ sai ký tự (CER) trên 400 dòng scan văn bản hành chính, càng
 
 - **Bản scan:** sai ít hơn PP-OCRv5 và nhanh hơn khoảng 7 lần. Lưu ý: một phần dữ liệu train cùng nguồn với tập test (đã loại dòng gần trùng), nên chưa chắc giữ được lợi thế trên loại giấy tờ khác.
 - **Ảnh chụp giả lập:** vẫn kém PP-OCRv5.
-- **Trang demo dùng bản khác:** chỉ học từ dữ liệu tự tạo, vì bộ scan không ghi giấy phép. Bản đó sai 3,95% trên bản scan, chủ yếu nhầm dấu.
+- **Trang demo dùng bản khác:** chỉ học từ dữ liệu tự tạo, vì bộ scan không ghi giấy phép. Bản đó sai 1,24% trên bản scan và 4,62% trên ảnh chụp giả lập.
 
 Chi tiết: [kết quả giai đoạn 3](docs/research/ket-qua-giai-doan-3.md).
 
@@ -79,7 +80,8 @@ Cách đo và khoảng tin cậy: [kết quả giai đoạn 1](docs/research/ket
 - [x] Tạo dữ liệu, mở rộng bộ ký tự
 - [x] Train model tiếng Việt và chấm trên tập test
 - [x] Trang demo trên GitHub Pages
-- [ ] Cải thiện dấu chồng và ảnh chụp ← *đang ở đây*
+- [x] Sửa lỗi nhầm dấu chồng (`ề/ễ`, `ố/ỗ`)
+- [ ] Đọc ảnh chụp tốt hơn ← *đang ở đây*
 - [ ] Nén model, đo tốc độ trên điện thoại
 - [ ] Hoàn thiện phần cảnh báo chỗ nghi sai
 - [ ] App Android chạy offline

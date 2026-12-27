@@ -71,4 +71,7 @@ test("toMarkdown nhận ra tiêu đề, mục, gạch đầu dòng và nối đo
     "# THÔNG BÁO\n\nThư viện tổ chức ngày hội đọc sách năm nay.\n\n### 1. Thời gian\n\n- Từ 8 giờ;\n- Tại sân.\n\nMỗi gia đình được mượn 6 quyển.\n\nNgày 20 tháng 02\n\nBan tổ chức\n",
   );
   assert.equal(toMarkdown([]), "");
+  const big = line(0, 100, 600, "Hướng dẫn sử dụng");
+  big.box.h = 48;
+  assert.equal(toMarkdown([big, line(1, 100, 900, "Đọc kỹ trước khi dùng."), line(2, 100, 400, "Xin cảm ơn.")]).split("\n")[0], "# Hướng dẫn sử dụng");
 });
