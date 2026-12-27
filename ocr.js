@@ -342,6 +342,7 @@ export function toMarkdown(lines) {
   const pageLeft = Math.min(...rows.map((r) => r.left));
   const pageRight = Math.max(...rows.map((r) => r.right));
   const pageWidth = pageRight - pageLeft;
+  const typical = rows.map((r) => r.height).sort((a, b) => a - b)[Math.floor(rows.length / 2)];
   const blocks = [];
   let open = null; // dòng trước, nếu đoạn hoặc mục của nó có thể còn tiếp
   let hasTitle = false;
@@ -358,7 +359,8 @@ export function toMarkdown(lines) {
       row.left - pageLeft < 0.3 * pageWidth && // khối chữ ký bên phải giữ từng dòng
       Math.abs(row.left - open.left) < 0.08 * pageWidth &&
       (open.right > pageRight - 0.12 * pageWidth || (lower && open.right > pageRight - 0.35 * pageWidth && !/[.!?]$/.test(open.text)));
-    if (centered && upper) {
+    const big = row.parts === 1 && row.height > 1.35 * typical && letters.length > 2 && row.text.length <= 80 && !/[;,.]$/.test(row.text);
+    if ((centered && upper) || big) {
       blocks.push(`${hasTitle ? "##" : "#"} ${row.text}`);
       hasTitle = true;
       open = null;
