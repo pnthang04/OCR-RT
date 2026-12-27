@@ -16,11 +16,14 @@ Ngưỡng đặt trước: CER tăng không quá 0,5 điểm.
 | | Conv + MatMul, tĩnh | 0,77 MB | 2,96% | 7,70% | 29 |
 
 - Không cách nào nhỏ đi đáng kể mà còn đạt ngưỡng, nên không chấm trên tập test.
-- App nặng khoảng 19 MB, phần lớn là thư viện ONNX Runtime. Nén model chỉ bớt được dưới 2 MB.
+- File APK nặng 22,3 MB (khi chưa nén thư viện ONNX Runtime là 43,7 MB); hai model chỉ chiếm 4,3 MB. Nén model chỉ bớt được dưới 2 MB.
 - Chưa đo trên chip điện thoại; ARM có thể cho tốc độ khác, nhưng phần CER vẫn không đạt.
 - Chưa thử train có mô phỏng nén (QAT).
 
 Cách tăng tốc đang dùng: đọc một lượt cho hiện hết chữ, sau đó mới đọc lại để tìm dòng đáng ngờ. Trên trang mẫu 18 dòng, chữ hiện đủ
 sau khoảng 3,3 giây thay vì 7 giây (trình duyệt trên máy tính, một luồng, đo một lần). Tổng thời gian không đổi.
+
+Trên máy ảo Android của GitHub Actions (x86_64, một lần chạy): tìm dòng 1,5 giây, đọc 18 dòng 0,2 giây, đọc lại 0,7 giây. Bước chậm nhất
+là tìm dòng, nên đó là chỗ đáng tối ưu tiếp, sau khi có số đo trên điện thoại thật.
 
 Chạy lại: `export/quantize.py`.

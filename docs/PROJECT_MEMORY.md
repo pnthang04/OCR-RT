@@ -17,12 +17,14 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 
 - Demo web (`web/`): chạy ONNX Runtime Web một luồng trong Web Worker, ảnh không rời máy. Bản công khai chỉ dùng model train bằng dữ liệu tự tạo, vì `ocr_scan_vi_01` không ghi giấy phép.
 - Markdown (`toMarkdown` trong `web/ocr.js`) suy ra bằng luật từ vị trí dòng và cách đánh số; chưa dựng bảng.
+- App Android (`android/`): Kotlin, phần tính toán chép đúng `web/ocr.js`, sửa một bên phải sửa cả hai và test của chúng. Hiện chữ sau một lượt đọc, rồi mới đọc lại để gắn cờ. GitHub Actions build APK và chạy app trên máy ảo ở chế độ máy bay; model lấy từ `gh-pages`.
 - Trang demo nằm ở nhánh `gh-pages` (kèm hai file ONNX, được người dùng duyệt); `main` không chứa trọng số.
 
 ## Verified results
 
 - Các model có sẵn và tín hiệu nghi ngờ: `docs/research/ket-qua-giai-doan-1.md`.
 - 400 dòng test, CER scan / giả lập chụp: tiny tiếng Việt 0,54% / 1,78%; bản chỉ dữ liệu tạo 3,95% / 5,65%, sau khi thêm phông dấu chồng 1,24% / 4,62% (bản demo); PP-OCRv5 0,73% / 0,80%. Chi tiết và lưu ý: `docs/research/ket-qua-giai-doan-3.md`.
+- INT8 đã thử và loại (CER ảnh chụp tăng hơn gấp đôi, không nhanh hơn): `docs/research/ket-qua-nen-int8.md`.
 - Tín hiệu đọc 4 lần với bản tiny: xem 20% dòng bắt 55% (scan) và 37% (giả lập chụp), chưa đạt 60%. Ghép điểm tin cậy, âm tiết, đọc chéo không cải thiện rõ: `docs/research/ket-qua-tin-hieu-nghi-ngo.md`.
 - ONNX khớp Paddle, lệch tối đa 4e-5.
 - Train trên T4: khoảng 8 GB bộ nhớ, 24 phút mỗi vòng, batch 64.
@@ -40,4 +42,4 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 
 - [ ] Giảm lỗi trên ảnh chụp (cũng là cách chính để cờ nghi ngờ có ích trên ảnh chụp).
 - [ ] Tập test có bảng biểu và ảnh chụp thật.
-- [ ] Nén INT8, đo tốc độ trên điện thoại, app Android.
+- [ ] Thử app và đo tốc độ trên điện thoại thật; app chưa có cắt/làm phẳng trang, lưu file, đọc thành tiếng.

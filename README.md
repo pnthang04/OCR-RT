@@ -6,7 +6,7 @@ Phần đọc chữ là một model khoảng **2,5 MB**, fine-tune từ PP-OCRv6
 
 **[Dùng thử trong trình duyệt](https://pnthang04.github.io/OCR-RT/)** (ảnh không rời khỏi máy bạn)
 
-> 🚧 **Đang làm (12/2026).** Model tiếng Việt đã train xong và có trang demo. App Android chưa bắt đầu.
+> 🚧 **Đang làm (12/2026).** Model tiếng Việt đã train xong, có trang demo và app Android bản đầu (`android/`). App mới chạy thử trên máy ảo, chưa thử trên điện thoại thật.
 
 ## Vấn đề
 
@@ -82,9 +82,10 @@ Cách đo và khoảng tin cậy: [kết quả giai đoạn 1](docs/research/ket
 - [x] Trang demo trên GitHub Pages
 - [x] Sửa lỗi nhầm dấu chồng (`ề/ễ`, `ố/ỗ`)
 - [ ] Đọc ảnh chụp tốt hơn ← *đang ở đây*
-- [ ] Nén model, đo tốc độ trên điện thoại
+- [x] Thử nén INT8: loại vì sai nhiều hơn gấp đôi trên ảnh chụp mà không nhanh hơn ([chi tiết](docs/research/ket-qua-nen-int8.md))
 - [ ] Hoàn thiện phần cảnh báo chỗ nghi sai
-- [ ] App Android chạy offline
+- [x] App Android bản đầu, chạy offline trên máy ảo
+- [ ] Thử và đo tốc độ trên điện thoại thật
 
 Kế hoạch đầy đủ và điều kiện qua từng bước: [docs/KE_HOACH.md](docs/KE_HOACH.md).
 
@@ -120,8 +121,9 @@ bash export_onnx.sh output/tiny_vi/best_accuracy export_tiny # xuất ONNX và s
 ```text
 benchmarks/   so sánh các model có sẵn, thử cách phát hiện dòng sai
 training/     tạo ảnh dòng chữ, đổi bộ ký tự, cấu hình train
-export/       xuất sang ONNX
+export/       xuất sang ONNX, thử nén INT8
 web/          trang demo chạy model ngay trong trình duyệt
+android/      app Android (Kotlin), không có quyền Internet
 tests/        kiểm thử phần dữ liệu và bộ ký tự
 docs/         kế hoạch, kết quả, tài liệu đã đọc
 legacy/       hướng cũ: Vintern đọc cả trang và API Tesseract
