@@ -23,7 +23,7 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 
 - Các model có sẵn và tín hiệu nghi ngờ: `docs/research/ket-qua-giai-doan-1.md`.
 - 400 dòng test, CER scan / giả lập chụp: tiny tiếng Việt 0,54% / 1,78%; bản chỉ dữ liệu tạo 3,95% / 5,65%, sau khi thêm phông dấu chồng 1,24% / 4,62% (bản demo); PP-OCRv5 0,73% / 0,80%. Chi tiết và lưu ý: `docs/research/ket-qua-giai-doan-3.md`.
-- Tín hiệu đọc 4 lần với bản tiny: xem 20% dòng bắt 55% (scan) và 37% (giả lập chụp), chưa đạt 60%.
+- Tín hiệu đọc 4 lần với bản tiny: xem 20% dòng bắt 55% (scan) và 37% (giả lập chụp), chưa đạt 60%. Ghép điểm tin cậy, âm tiết, đọc chéo không cải thiện rõ: `docs/research/ket-qua-tin-hieu-nghi-ngo.md`.
 - ONNX khớp Paddle, lệch tối đa 4e-5.
 - Train trên T4: khoảng 8 GB bộ nhớ, 24 phút mỗi vòng, batch 64.
 
@@ -38,6 +38,6 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 
 ## Pending
 
-- [ ] Cải thiện ảnh chụp và tín hiệu nghi ngờ trên bản tiny.
+- [ ] Giảm lỗi trên ảnh chụp (cũng là cách chính để cờ nghi ngờ có ích trên ảnh chụp).
 - [ ] Tập test có bảng biểu và ảnh chụp thật.
 - [ ] Nén INT8, đo tốc độ trên điện thoại, app Android.

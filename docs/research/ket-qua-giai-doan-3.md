@@ -49,5 +49,5 @@ miễn phí dùng để tạo dữ liệu lại đặt dấu thanh lệch sang b
 | Times New Roman | 3,57% |
 
 Cắt sát mép trên không phải nguyên nhân: trên Times, CER gần như không đổi khi cắt (3,5–3,6%).
-Cách sửa: `training/stacked_fonts.py` tạo biến thể dấu chồng từ phông miễn phí. Sau khi train thêm bằng dữ liệu này, CER trên cả ba phông
-trong phép thử trên (và Arial) là 0,00%, còn trên 400 dòng scan giảm từ 3,95% xuống 1,24%. Lỗi còn lại chủ yếu là `ế→ể`, `ố→ổ`.
+Cách sửa: `training/stacked_fonts.py` tạo biến thể dấu chồng từ phông miễn phí. Sau khi train thêm bằng dữ liệu này, CER của 60 câu này trên
+Times New Roman, Arial và Liberation Serif gốc đều là 0,00%, còn trên 400 dòng scan giảm từ 3,95% xuống 1,24%. Lỗi còn lại chủ yếu là `ế→ể`, `ố→ổ`.

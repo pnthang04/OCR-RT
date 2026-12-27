@@ -68,7 +68,7 @@ Tỉ lệ dòng sai tìm được khi người dùng chỉ xem lại 20% số d�
 | Đọc lại 4 lần, model của dự án | 55% | 37% |
 | Đọc lại 4 lần, PP-OCRv5 | 71% | 54% |
 
-Với model của dự án, cách này chưa đạt mục tiêu 60%.
+Với model của dự án, cách này chưa đạt mục tiêu 60%. Ghép thêm điểm tin cậy và luật âm tiết tiếng Việt cũng không cải thiện rõ ([chi tiết](docs/research/ket-qua-tin-hieu-nghi-ngo.md)).
 
 <sub>Không tính lỗi dấu câu cuối dòng.</sub>
 
