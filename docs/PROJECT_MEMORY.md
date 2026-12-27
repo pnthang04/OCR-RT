@@ -29,6 +29,7 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 
 ## Pitfalls
 
+- Phông miễn phí đặt dấu thanh lệch bên dấu mũ, khác Times/Arial (chồng thẳng). Dữ liệu tạo phải có phông từ `training/stacked_fonts.py`, nếu không model nhầm `ề/ễ`, `ố/ỗ`.
 - PaddleOCR gộp mọi dòng về 40 bước đọc khi train; phải chạy `training/patch_paddleocr.sh`.
 - Paddle 3.3 sinh `linear_v2` mà paddle2onnx không hỗ trợ; dùng `export/export_model.py`.
 - `make_lines.py` phải tạo tiến trình bằng `spawn`; `fork` sau khi dùng OpenCV bị treo.
@@ -37,7 +38,7 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 
 ## Pending
 
-- [ ] Dữ liệu tạo: thêm kiểu chữ Times có dấu chồng cao và kiểu cắt sát mép trên, train lại bản công khai.
+- [ ] Chấm bản train lại với phông dấu chồng và ảnh scan làm xấu đa dạng hơn; nếu bản công khai sai dưới 2% trên bản scan thì thay model của trang demo.
 - [ ] Cải thiện ảnh chụp và tín hiệu nghi ngờ trên bản tiny.
 - [ ] Tập test có bảng biểu và ảnh chụp thật.
 - [ ] Nén INT8, đo tốc độ trên điện thoại, app Android.

@@ -36,9 +36,9 @@ def clean(text):
     return " ".join(text.split())
 
 
-def viet_fonts():
+def viet_fonts(folders):
     fonts = []
-    for path in sorted(glob.glob("/usr/share/fonts/**/*.[to]tf", recursive=True)):
+    for path in sorted(p for d in folders for p in glob.glob(f"{d}/**/*.[to]tf", recursive=True)):
         if not FONT_KEEP.search(os.path.basename(path)):
             continue
         try:
@@ -157,20 +157,22 @@ def render(text, font_path, rng, np_rng):
     return degrade(np.array(canvas)[:, :, ::-1].copy(), rng, np_rng)
 
 
-def init(corpus, by_char, fonts, out):
-    global CORPUS, BY_CHAR, FONTS, OUT
-    CORPUS, BY_CHAR, FONTS, OUT = corpus, by_char, fonts, out
+def init(corpus, by_char, fonts, out, seed):
+    global CORPUS, BY_CHAR, FONTS, OUT, SEED
+    CORPUS, BY_CHAR, FONTS, OUT, SEED = corpus, by_char, fonts, out, seed
     cv2.setNumThreads(1)
 
 
 def pick_font(rng):
-    """Văn bản hành chính hay dùng Times nên ưu tiên Liberation Serif (cùng kiểu chữ)."""
-    times = [f for f in FONTS if "LiberationSerif" in f]
-    return rng.choice(times if times and rng.random() < 0.35 else FONTS)
+    """Ưu tiên Liberation Serif (cùng kiểu chữ Times) và phông có dấu chồng như Times, Arial (stacked_fonts.py)."""
+    stacked = [f for f in FONTS if "-Stacked" in f]
+    fonts = stacked if stacked and rng.random() < 0.6 else [f for f in FONTS if "-Stacked" not in f]
+    times = [f for f in fonts if "LiberationSerif" in f]
+    return rng.choice(times if times and rng.random() < 0.35 else fonts)
 
 
 def make(index):
-    rng, np_rng = random.Random(index), np.random.default_rng(index)
+    rng, np_rng = random.Random(SEED + index), np.random.default_rng(SEED + index)
     text = text_line(rng, CORPUS, BY_CHAR)
     if not text:
         return None
@@ -188,6 +190,8 @@ def main():
     parser.add_argument("--dict", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--count", type=int, default=100000)
+    parser.add_argument("--seed", type=int, default=0, help="Đổi để tạo loạt ảnh khác.")
+    parser.add_argument("--fonts", nargs="*", default=[], help="Thư mục phông bổ sung.")
     parser.add_argument("--real_repeat", type=int, default=3)
     args = parser.parse_args()
     out = Path(args.out)
@@ -235,15 +239,18 @@ def main():
     val = [f"scan/{i:05d}.jpg\t{t}\n" for i, t, _ in val_rows]
     (out / "scan_photo").mkdir(exist_ok=True)
     for i, text, img in train_rows:
-        rng, np_rng = random.Random(i), np.random.default_rng(i)
-        img = degrade(img, rng, np_rng)
-        cv2.imwrite(f"{out}/scan_photo/{i:05d}.jpg", img, [cv2.IMWRITE_JPEG_QUALITY, rng.randint(30, 95)])
-        train += [f"scan_photo/{i:05d}.jpg\t{text}\t{img.shape[1]}\t{img.shape[0]}\n"] * args.real_repeat
+        for k in range(args.real_repeat):  # mỗi lần lặp là một kiểu làm xấu khác nhau
+            seed = args.seed + 100000 * k + i
+            rng, np_rng = random.Random(seed), np.random.default_rng(seed)
+            worse = degrade(img, rng, np_rng)
+            name = f"scan_photo/{i:05d}_{k}.jpg"
+            cv2.imwrite(f"{out}/{name}", worse, [cv2.IMWRITE_JPEG_QUALITY, rng.randint(30, 95)])
+            train.append(f"{name}\t{text}\t{worse.shape[1]}\t{worse.shape[0]}\n")
 
-    fonts = viet_fonts()
+    fonts = viet_fonts(["/usr/share/fonts", *args.fonts])
     for part in range((args.count + 600) // 5000 + 1):
         (out / f"syn/{part:03d}").mkdir(parents=True, exist_ok=True)
-    with mp.get_context("spawn").Pool(initializer=init, initargs=(corpus, by_char, fonts, str(out))) as pool:
+    with mp.get_context("spawn").Pool(initializer=init, initargs=(corpus, by_char, fonts, str(out), args.seed)) as pool:
         made = [r for r in pool.imap(make, range(args.count + 600), chunksize=200) if r]
     val += ["\t".join(r.split("\t")[:2]) + "\n" for r in made[:600]]
     train += made[600:]

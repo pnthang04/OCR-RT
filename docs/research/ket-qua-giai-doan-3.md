@@ -32,5 +32,16 @@ Với bản tiny, tín hiệu này **chưa đạt ngưỡng 60%**. Trên bản s
 
 ## Vì sao bản chỉ dùng dữ liệu tạo kém
 
-Bỏ qua dấu thì nó chỉ sai 0,61%. Lỗi tập trung ở dấu chồng: `ề→ễ`, `ố→ó`, `ế→ễ`, `ể→ễ`. Trên bản scan, dấu thanh nằm cao trên dấu mũ và
-hay bị cắt sát mép trên. Giả thuyết: dữ liệu tạo thiếu kiểu chữ và kiểu cắt sát này. Chưa kiểm chứng.
+Bỏ qua dấu thì nó chỉ sai 0,61%. Lỗi tập trung ở dấu chồng: `ề→ễ`, `ố→ó`, `ế→ễ`, `ể→ễ`.
+
+Nguyên nhân là **vị trí dấu trong phông chữ**. Times New Roman và Arial đặt dấu thanh chồng thẳng trên dấu mũ; gần như mọi phông
+miễn phí dùng để tạo dữ liệu lại đặt dấu thanh lệch sang bên. Kiểm chứng bằng 60 câu in rõ, không làm mờ:
+
+| Phông | CER |
+|---|---:|
+| Liberation Serif gốc (dấu lệch bên) | 0,00% |
+| Liberation Serif, chỉ đổi sang dấu chồng | 3,57% |
+| Times New Roman | 3,57% |
+
+Cắt sát mép trên không phải nguyên nhân: trên Times, CER gần như không đổi khi cắt (3,5–3,6%).
+Cách sửa: `training/stacked_fonts.py` tạo biến thể dấu chồng từ phông miễn phí. Bản train lại bằng dữ liệu này đang chạy.

@@ -1,9 +1,12 @@
 import random
+from pathlib import Path
 
 import numpy as np
 import pytest
+from fontTools.ttLib import TTFont
 from adapt_weights import base_letter, new_charset
 from make_lines import VIET, clean, degrade, number_line, text_line
+from stacked_fonts import bounds, make_stacked
 
 
 def test_charset_drops_han_and_adds_every_vietnamese_letter():
@@ -37,3 +40,17 @@ def test_degrade_keeps_image_shape_and_type():
     for seed in range(20):
         out = degrade(image.copy(), random.Random(seed), np.random.default_rng(seed))
         assert out.shape == image.shape and out.dtype == np.uint8
+
+
+def test_stacked_font_puts_tone_above_circumflex(tmp_path):
+    source = Path("/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf")
+    if not source.exists():
+        pytest.skip("cần phông Liberation")
+    target = tmp_path / "LiberationSerif-Regular-Stacked.ttf"
+    assert make_stacked(source, target)
+    font = TTFont(target)
+    glyphs, cmap, em = font.getGlyphSet(), font.getBestCmap(), font["head"].unitsPerEm
+    for base, toned in ("êế", "ôồ", "âẩ", "ĂẴ"):
+        low, high = bounds(glyphs, cmap[ord(base)]), bounds(glyphs, cmap[ord(toned)])
+        assert high[3] - low[3] > 0.08 * em
+        assert high[2] - low[2] < 0.03 * em

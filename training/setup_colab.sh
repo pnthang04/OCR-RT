@@ -14,5 +14,6 @@ curl -sL -o tiny_pre.pdparams https://paddle-model-ecology.bj.bcebos.com/paddlex
 (uv venv -q --python 3.12 cenv && uv pip install -q --python cenv/bin/python paddlepaddle paddle2onnx onnxruntime onnx setuptools numpy opencv-python-headless rapidfuzz pyarrow pyyaml) &
 wait
 env/bin/python adapt_weights.py --weights tiny_pre.pdparams --old_dict $PP/ppocr/utils/dict/ppocrv6_tiny_dict.txt --new_dict vi_dict.txt --out tiny_vi_init.pdparams
-env/bin/python make_lines.py --wiki wiki0.parquet --scan scan_train.parquet --test scan_test.parquet --dict vi_dict.txt --out lines --count 150000
+env/bin/python stacked_fonts.py --out stacked $(find /usr/share/fonts \( -name "Liberation*.ttf" -o -name "NotoS*-*.ttf" -o -name "DejaVuS*.ttf" -o -name "Roboto*.ttf" -o -name "OpenSans*.ttf" \) | grep -vE "Mono|Math")
+env/bin/python make_lines.py --wiki wiki0.parquet --scan scan_train.parquet --test scan_test.parquet --dict vi_dict.txt --out lines --count "${COUNT:-150000}" --seed "${SEED:-10000000}" --fonts stacked
 echo SETUP_DONE
