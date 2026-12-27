@@ -10,20 +10,17 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  apk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - name: Get models from the demo page branch
-        run: |
-          git fetch --depth 1 origin gh-pages
-          for f in det.onnx rec.onnx; do git show "FETCH_HEAD:models/$f" > "web/models/$f"; done
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - run: bash android/get-models.sh
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: "8.9"
       - name: Unit tests and phone APK
@@ -34,14 +31,29 @@ jobs:
           apk=android/app/build/outputs/apk/release/app-release.apk
           tool=$(ls -d "$ANDROID_HOME"/build-tools/35* | tail -1)
           "$tool/aapt2" dump permissions "$apk" | tee permissions.txt
-          ! grep -E "INTERNET|NETWORK|CAMERA|STORAGE" permissions.txt
+          if grep -E "INTERNET|NETWORK|CAMERA|STORAGE" permissions.txt; then exit 1; fi
           "$tool/apksigner" verify "$apk"
-          mkdir -p out && cp "$apk" out/ocr-rt-arm64.apk && ls -l out
+          mkdir -p out && cp "$apk" out/ocr-rt-arm64.apk
+          echo "::notice title=APK::$(stat -c %s out/ocr-rt-arm64.apk) bytes"
       - uses: actions/upload-artifact@v4
         with:
           name: ocr-rt-apk
           path: out/ocr-rt-arm64.apk
-      - name: Run on an emulator in airplane mode
+
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash android/get-models.sh
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: "8.9"
+      - name: Run the app on an emulator in airplane mode
         run: bash android/emulator-test.sh
       - uses: actions/upload-artifact@v4
         if: always()

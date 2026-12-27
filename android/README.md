@@ -15,8 +15,7 @@ APK nằm trong mục Artifacts của mỗi lần chạy.
 Tự build cần JDK 17, Android SDK 35 và Gradle 8.9. Hai file model không nằm trong nhánh `main`, lấy từ nhánh của trang demo:
 
 ```bash
-git fetch origin gh-pages
-for f in det.onnx rec.onnx; do git show origin/gh-pages:models/$f > web/models/$f; done
+bash android/get-models.sh
 cd android && gradle testReleaseUnitTest assembleRelease
 ```
 
