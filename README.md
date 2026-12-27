@@ -6,7 +6,7 @@ Phần đọc chữ là một model khoảng **2,5 MB**, fine-tune từ PP-OCRv6
 
 **[Dùng thử trong trình duyệt](https://pnthang04.github.io/OCR-RT/)** (ảnh không rời khỏi máy bạn)
 
-> 🚧 **Đang làm (12/2026).** Model tiếng Việt đã train xong, có trang demo và app Android bản đầu (`android/`). App mới chạy thử trên máy ảo, chưa thử trên điện thoại thật.
+> 🚧 **Đang làm (12/2026).** Model tiếng Việt đã train xong, có trang demo và app Android bản đầu (`android/`). App mới chạy thử trên máy ảo, chưa thử trên điện thoại thật. [Tải APK bản thử 0.1](https://github.com/pnthang04/OCR-RT/releases/tag/v0.1) (Android 9 trở lên, arm64).
 
 ## Vấn đề
 

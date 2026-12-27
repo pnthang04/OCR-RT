@@ -17,7 +17,7 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 
 - Demo web (`web/`): chạy ONNX Runtime Web một luồng trong Web Worker, ảnh không rời máy. Bản công khai chỉ dùng model train bằng dữ liệu tự tạo, vì `ocr_scan_vi_01` không ghi giấy phép.
 - Markdown (`toMarkdown` trong `web/ocr.js`) suy ra bằng luật từ vị trí dòng và cách đánh số; chưa dựng bảng.
-- App Android (`android/`): Kotlin, phần tính toán chép đúng `web/ocr.js`, sửa một bên phải sửa cả hai và test của chúng. Hiện chữ sau một lượt đọc, rồi mới đọc lại để gắn cờ. GitHub Actions build APK và chạy app trên máy ảo ở chế độ máy bay; model lấy từ `gh-pages`.
+- App Android (`android/`): Kotlin, phần tính toán chép đúng `web/ocr.js`, sửa một bên phải sửa cả hai và test của chúng. Hiện chữ sau một lượt đọc, rồi mới đọc lại để gắn cờ. GitHub Actions build APK và chạy app trên máy ảo ở chế độ máy bay; model lấy từ `gh-pages`. Đẩy tag `v*` thì CI đăng APK lên GitHub Releases (đã có `v0.1`, bản thử); nhớ tăng `versionCode`/`versionName` và sửa `android/RELEASE_NOTES.md` trước.
 - Trang demo nằm ở nhánh `gh-pages` (kèm hai file ONNX, được người dùng duyệt); `main` không chứa trọng số.
 
 ## Verified results
