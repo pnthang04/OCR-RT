@@ -1,0 +1,50 @@
+name: android
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", "web/sample.jpg", "web/models/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get models from the demo page branch
+        run: |
+          git fetch --depth 1 origin gh-pages
+          for f in det.onnx rec.onnx; do git show "FETCH_HEAD:models/$f" > "web/models/$f"; done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Unit tests and phone APK
+        working-directory: android
+        run: gradle --no-daemon testReleaseUnitTest assembleRelease
+      - name: Check that the app cannot use the network
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          tool=$(ls -d "$ANDROID_HOME"/build-tools/35* | tail -1)
+          "$tool/aapt2" dump permissions "$apk" | tee permissions.txt
+          ! grep -E "INTERNET|NETWORK|CAMERA|STORAGE" permissions.txt
+          "$tool/apksigner" verify "$apk"
+          mkdir -p out && cp "$apk" out/ocr-rt-arm64.apk && ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ocr-rt-apk
+          path: out/ocr-rt-arm64.apk
+      - name: Run on an emulator in airplane mode
+        run: bash android/emulator-test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator
+          path: emulator
