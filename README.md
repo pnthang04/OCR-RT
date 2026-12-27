@@ -105,7 +105,7 @@ node --test web/ocr.test.mjs
 python -m http.server 8765 --directory web
 ```
 
-Trang xuất được chữ thường và Markdown. Tiêu đề, gạch đầu dòng và đoạn văn được suy ra từ vị trí dòng, chưa dựng lại bảng.
+Trang xuất được chữ thường và Markdown. Tiêu đề hiện ngay trên màn hình, được đoán bằng luật từ vị trí, cỡ chữ, nét in đậm và cách đánh số. Luật mới thử trên trang tự dựng, chưa đo trên giấy tờ thật. Chưa dựng lại bảng.
 
 **Train và xuất model** (Linux, GPU NVIDIA còn trống khoảng 8 GB; đã chạy trên Colab T4). Chép các file trong `training/` và `export/` vào `/content`, rồi:
 
