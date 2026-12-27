@@ -35,7 +35,7 @@ class SamplePageTest {
             val boxes = reader.detect(page)
             val found = SystemClock.elapsedRealtime()
             val crops = boxes.map(page::cropLine)
-            val lines = boxes.zip(crops) { box, crop -> TextLine(box, reader.read(crop)) }
+            val lines = boxes.zip(crops) { box, crop -> TextLine(box, reader.read(crop), crop.inkDensity()) }
             val read = SystemClock.elapsedRealtime()
             val doubtful = lines.zip(crops) { line, crop -> reader.recheck(crop, line.text) }.count { it.isNotEmpty() }
             val checked = SystemClock.elapsedRealtime()
@@ -45,9 +45,10 @@ class SamplePageTest {
             Log.i("OCR-RT", markdown)
             assertEquals(18, boxes.size)
             for (expected in listOf(
-                "# THƯ VIỆN PHƯỜNG HOA SỮA",
+                "# THƯ VIỆN PHƯỜNG HOA SỮA\n",
+                "## THÔNG BÁO\n",
                 "Kính gửi: Quý phụ huynh và các em học sinh",
-                "### 1. Thời gian và địa điểm",
+                "## 1. Thời gian và địa điểm",
                 "- Mua sách mới: 12.500.000 đồng;",
                 "Ngày 20 tháng 02 năm 2027",
             )) assertTrue("thiếu: $expected\n$markdown", expected in markdown)

@@ -84,7 +84,7 @@ class EngineTest {
             line(9, 600, 850, "Ban tổ chức"),
         )
         assertEquals(
-            "# THÔNG BÁO\n\nThư viện tổ chức ngày hội đọc sách năm nay.\n\n### 1. Thời gian\n\n- Từ 8 giờ;\n- Tại sân.\n\n" +
+            "# THÔNG BÁO\n\nThư viện tổ chức ngày hội đọc sách năm nay.\n\n## 1. Thời gian\n\n- Từ 8 giờ;\n- Tại sân.\n\n" +
                 "Mỗi gia đình được mượn 6 quyển.\n\nNgày 20 tháng 02\n\nBan tổ chức\n",
             toMarkdown(lines),
         )
@@ -92,5 +92,42 @@ class EngineTest {
         val big = listOf(line(0, 100, 600, "Hướng dẫn sử dụng", 48.0), line(1, 100, 900, "Đọc kỹ."), line(2, 100, 400, "Xin cảm ơn."))
         assertEquals("# Hướng dẫn sử dụng", toMarkdown(big).lines().first())
         assertEquals("a\tb\nc", toPlainText(listOf(line(0, 0, 9, "a"), line(0, 10, 19, "b"), line(1, 0, 9, "c"))))
+    }
+
+    @Test
+    fun headingLevelsUseBoldTextAndSkipMottoAndLists() {
+        fun line(row: Int, left: Int, right: Int, text: String, ink: Double = 10.0) =
+            TextLine(Box((left + right) / 2.0, row * 40.0, (right - left).toDouble(), 30.0, row = row), text, ink)
+        val lines = listOf(
+            line(0, 250, 750, "CỘNG HÒA XÃ HỌI CHỦ NGHĨA VIỆT NAM", 13.0),
+            line(1, 300, 700, "Độc lập - Tự do - Hạnh phúc", 13.0),
+            line(2, 300, 700, "ĐƠN ĐỀ NGHỊ", 14.0),
+            line(3, 300, 700, "Về việc mượn sách", 13.0),
+            line(4, 100, 400, "Lịch trình dự kiến", 13.0),
+            line(5, 100, 900, "Các em tập trung tại sân trường, nhận tài liệu và chia nhóm"),
+            line(6, 100, 400, "để tham gia."),
+            line(7, 100, 400, "1. Nước uống"),
+            line(8, 100, 400, "1.1. Phạm vi"),
+            line(9, 100, 400, "Chương 2. Kết quả", 13.0),
+            line(10, 100, 900, "2. Giá thuê là 4.500.000 đồng mỗi tháng và được thanh toán"),
+            line(11, 100, 400, "trước ngày 5."),
+            line(12, 100, 400, "Tổng số 3 học sinh"),
+        )
+        assertEquals(listOf(0, 0, 1, 2, 2, 0, 0, 0, 3, 2, 0, 0, 0), headingLevels(lines).toList())
+        val columns = listOf(line(0, 100, 300, "Nơi nhận"), line(0, 600, 900, "HIỆU TRƯỞNG"), line(1, 100, 300, "tổ chuyên môn"))
+        assertEquals("Nơi nhận HIỆU TRƯỞNG\n\ntổ chuyên môn\n", toMarkdown(columns))
+        val title = listOf(line(0, 220, 780, "THÓI QUEN ĐỌC SÁCH"), line(1, 300, 700, "CỦA HỌC SINH"), line(2, 100, 900, "Phần lớn các em thích đọc."))
+        assertEquals("# THÓI QUEN ĐỌC SÁCH CỦA HỌC SINH", toMarkdown(title).lines().first())
+    }
+
+    @Test
+    fun inkDensityIgnoresPaperBrightness() {
+        fun draw(stroke: Int, paper: Int) = Raster(100, 20).also { r ->
+            for (y in 0 until 20) for (x in 0 until 100) for (k in 0 until 3) {
+                r.data[(y * 100 + x) * 3 + k] = if (y in 5..14 && x % 10 < stroke) 0 else paper.toByte()
+            }
+        }
+        assertEquals(2.0, draw(2, 255).inkDensity(), 1e-6)
+        assertEquals(3.0, draw(3, 180).inkDensity(), 1e-6)
     }
 }

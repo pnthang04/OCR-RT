@@ -1,6 +1,6 @@
 // Chạy model ở luồng riêng để trang không bị đứng khi nạp model hay đọc ảnh.
 import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.mjs";
-import { cropLine, Reader } from "./ocr.js";
+import { cropLine, inkDensity, Reader } from "./ocr.js";
 
 ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
 ort.env.wasm.numThreads = 1; // GitHub Pages không bật được chế độ nhiều luồng
@@ -30,7 +30,7 @@ addEventListener("message", async ({ data: { job, img } }) => {
       await breathe(); // nhường chỗ để nhận ảnh mới
       if (job !== latest) return;
       texts.push(await reader.read(lines[index]));
-      postMessage({ type: "line", job, index, text: texts[index] });
+      postMessage({ type: "line", job, index, text: texts[index], ink: inkDensity(lines[index]) });
     }
     postMessage({ type: "read", job, ms: performance.now() - begin });
     for (let index = 0; index < lines.length; index++) {

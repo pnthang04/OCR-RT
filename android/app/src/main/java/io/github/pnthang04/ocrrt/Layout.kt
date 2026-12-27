@@ -1,5 +1,6 @@
 package io.github.pnthang04.ocrrt
 
+import java.text.Normalizer
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
@@ -128,7 +129,7 @@ fun sortBoxes(boxes: List<Box>): List<Box> {
 }
 
 /** Một dòng đã đọc, dùng khi xuất chữ. */
-data class TextLine(val box: Box, val text: String)
+data class TextLine(val box: Box, val text: String, val ink: Double = 0.0)
 
 fun toPlainText(lines: List<TextLine>): String = buildString {
     lines.forEachIndexed { i, line ->
@@ -138,64 +139,134 @@ fun toPlainText(lines: List<TextLine>): String = buildString {
 }
 
 private val BULLET = Regex("^[-–—•+*]\\s*")
-private val SECTION =
-    Regex("^(?:(?:PHẦN|CHƯƠNG|MỤC|Phần|Chương|Mục|Điều)\\s+[\\dIVXLC]+|[IVXLC]+[.)]|\\d+(?:\\.\\d+)*[.)])\\s*\\S")
+private val CHAPTER = Regex("""^(?:(?:PHẦN|CHƯƠNG|MỤC|Phần|Chương|Mục|Điều)\s+[\dIVXLC]+|[IVXLC]+[.)])\s*\S""")
+private val NUMBERED = Regex("""^(\d+(?:\.\d+)*)[.)]\s*[^\d\s]|^(\d+(?:\.\d+)+)\s+\p{L}""")
+private val MARKS = Regex("""\p{M}""")
 
-private class TextRow(val id: Int, val left: Double, var right: Double, val height: Double, var text: String, var parts: Int = 1)
+/** Quốc hiệu, tiêu ngữ: in đậm và căn giữa nhưng không phải tiêu đề của văn bản. */
+private fun isMotto(text: String): Boolean {
+    val plain = Normalizer.normalize(text, Normalizer.Form.NFD).replace(MARKS, "").uppercase(Locale.ROOT).replace('Đ', 'D')
+        .filter { it in 'A'..'Z' }
+    return plain.startsWith("CONGHOAXAHOICHUNGHIA") || plain.startsWith("DOCLAPTUDOHANHPHUC")
+}
 
-/** Dựng Markdown từ vị trí, cỡ chữ và cách đánh số, cùng luật với web/ocr.js. Đây là phỏng đoán, chưa dựng lại bảng. */
-fun toMarkdown(lines: List<TextLine>): String {
+private class TextRow(val id: Int, val left: Double, var right: Double, val height: Double, val ink: Double, var text: String, index: Int) {
+    val lines = arrayListOf(index)
+    var columns = false
+    var upper = false
+    var centered = false
+    var bolder = 0.0
+    var big = false
+    var short = false
+    var level = 0
+    val single get() = lines.size == 1
+    val bold get() = bolder > 1.18
+}
+
+private class Rows(val rows: List<TextRow>, val pageLeft: Double, val pageRight: Double)
+
+/** Gom các dòng cùng hàng và đoán cấp tiêu đề (0 là chữ thường) từ vị trí, cỡ chữ, nét đậm và cách đánh số. Cùng luật với web/ocr.js. */
+private fun readRows(lines: List<TextLine>): Rows {
     val rows = ArrayList<TextRow>()
-    for ((box, raw) in lines) {
+    lines.forEachIndexed { index, (box, raw, ink) ->
         val text = raw.trim()
-        if (text.isEmpty()) continue
+        if (text.isEmpty()) return@forEachIndexed
         val half = box.w * cos(box.angle) / 2
         val last = rows.lastOrNull()
         if (last != null && last.id == box.row) {
+            if (box.cx - half - last.right > 1.5 * box.h) last.columns = true
             last.right = box.cx + half
             last.text += " $text"
-            last.parts++
+            last.lines.add(index)
         } else {
-            rows.add(TextRow(box.row, box.cx - half, box.cx + half, box.h, text))
+            rows.add(TextRow(box.row, box.cx - half, box.cx + half, box.h, ink, text, index))
         }
     }
-    if (rows.isEmpty()) return ""
+    if (rows.isEmpty()) return Rows(rows, 0.0, 0.0)
     val pageLeft = rows.minOf { it.left }
     val pageRight = rows.maxOf { it.right }
     val pageWidth = pageRight - pageLeft
     val typical = rows.map { it.height }.sorted()[rows.size / 2]
-    val blocks = ArrayList<String>()
-    var open: TextRow? = null // dòng trước, nếu đoạn hoặc mục của nó có thể còn tiếp
-    var hasTitle = false
+    val typicalInk = rows.map { it.ink }.sorted()[rows.size / 2]
+    fun atLeft(row: TextRow) = row.single && row.left - pageLeft < 0.1 * pageWidth
     for (row in rows) {
         val letters = row.text.filter { it.isLetter() }
-        val upper = letters.length > 2 && letters == letters.uppercase(Locale.ROOT)
-        val short = row.text.length <= 80 && row.text.last() !in ";,."
         val indent = row.left - pageLeft
-        val centered = row.parts == 1 && indent > 0.1 * pageWidth && abs(indent - (pageRight - row.right)) < 0.12 * pageWidth
-        val big = row.parts == 1 && row.height > 1.35 * typical && letters.length > 2 && short
-        val before = open
-        val continues = before != null && !centered &&
-            indent < 0.3 * pageWidth && // khối chữ ký bên phải giữ từng dòng
-            abs(row.left - before.left) < 0.08 * pageWidth &&
-            (before.right > pageRight - 0.12 * pageWidth ||
-                (row.text.first().isLowerCase() && before.right > pageRight - 0.35 * pageWidth && before.text.last() !in ".!?"))
-        if ((centered && upper) || big) {
-            blocks.add((if (hasTitle) "## " else "# ") + row.text)
-            hasTitle = true
-            open = null
-        } else if (SECTION.containsMatchIn(row.text) && short) {
-            blocks.add((if (hasTitle) "### " else "## ") + row.text)
-            open = null
+        row.upper = letters.length > 2 && letters == letters.uppercase(Locale.ROOT)
+        row.centered = row.single && indent > 0.1 * pageWidth && abs(indent - (pageRight - row.right)) < 0.12 * pageWidth
+        row.bolder = if (typicalInk > 0) row.ink / typicalInk else 0.0
+        row.big = row.single && row.height > 1.35 * typical
+        row.short = letters.length > 2 && row.text.length <= 80 && row.text.last() !in ";,."
+    }
+    // Trang có tiêu đề in đậm ở lề trái thì mục "1." chữ thường là danh sách, không phải tiêu đề.
+    val boldHeadings = rows.any { it.bold && it.short && !it.centered && atLeft(it) && !isMotto(it.text) }
+    var hasTitle = false
+    var hasChapter = false
+    rows.forEachIndexed { i, row ->
+        if (!row.short || isMotto(row.text)) return@forEachIndexed
+        val full = row.right > pageRight - 0.08 * pageWidth
+        if (full && rows.getOrNull(i + 1)?.text?.first()?.isLowerCase() == true) return@forEachIndexed // câu còn chạy tiếp xuống dòng dưới
+        val letters = row.text.count { it.isLetter() }
+        val number = NUMBERED.find(row.text)
+        if (CHAPTER.containsMatchIn(row.text) && !row.centered) {
+            row.level = 2
+            hasChapter = true
+        } else if (number != null && !row.centered && !row.big) {
+            val depth = number.groupValues[1].ifEmpty { number.groupValues[2] }.split(".").size
+            if (depth == 1 && boldHeadings && row.bolder < 1.1) return@forEachIndexed
+            row.level = min(4, max(depth + 1, if (hasChapter) 3 else 2))
         } else if (BULLET.containsMatchIn(row.text)) {
+            return@forEachIndexed
+        } else if ((row.centered && (row.upper || row.bold)) || row.big) {
+            row.level = if (hasTitle) 2 else 1
+            hasTitle = true
+        } else if (atLeft(row) && !full && (row.bold || (hasTitle && row.upper && letters > 5 && letters > 0.6 * row.text.length))) {
+            row.level = if (!hasTitle && row.height > 1.15 * typical) 1 else 2
+            if (row.level == 1) hasTitle = true
+        }
+    }
+    return Rows(rows, pageLeft, pageRight)
+}
+
+/** Cấp tiêu đề của từng dòng, theo thứ tự đầu vào; 0 là chữ thường. */
+fun headingLevels(lines: List<TextLine>): IntArray {
+    val levels = IntArray(lines.size)
+    for (row in readRows(lines).rows) for (index in row.lines) levels[index] = row.level
+    return levels
+}
+
+/** Dựng Markdown từ các dòng đã đọc, cùng luật với web/ocr.js. Đây là phỏng đoán, chưa dựng lại bảng. */
+fun toMarkdown(lines: List<TextLine>): String {
+    val page = readRows(lines)
+    val pageWidth = page.pageRight - page.pageLeft
+    val blocks = ArrayList<String>()
+    var open: TextRow? = null // dòng trước, nếu đoạn hoặc mục của nó có thể còn tiếp
+    var title: TextRow? = null // dòng trước, nếu nó là tiêu đề chữ hoa căn giữa và có thể còn tiếp
+    for (row in page.rows) {
+        val before = open
+        val above = title
+        val continues = before != null && !row.centered && !row.columns && !before.columns &&
+            row.left - page.pageLeft < 0.3 * pageWidth && // khối chữ ký bên phải giữ từng dòng
+            abs(row.left - before.left) < 0.08 * pageWidth &&
+            (before.right > page.pageRight - 0.12 * pageWidth ||
+                (row.text.first().isLowerCase() && before.right > page.pageRight - 0.35 * pageWidth && before.text.last() !in ".!?"))
+        val heading = row.level > 0
+        val bullet = BULLET.containsMatchIn(row.text)
+        if (heading && above != null && row.centered && row.upper && abs(row.height - above.height) < 0.2 * above.height) {
+            blocks[blocks.size - 1] += " ${row.text}"
+        } else if (heading) {
+            blocks.add("#".repeat(row.level) + " " + row.text)
+        } else if (bullet) {
             val item = "- " + row.text.replace(BULLET, "")
             if (blocks.lastOrNull()?.startsWith("- ") == true) blocks[blocks.size - 1] += "\n$item" else blocks.add(item)
-            open = row
+        } else if (continues) {
+            blocks[blocks.size - 1] += " ${row.text}"
         } else {
-            if (continues) blocks[blocks.size - 1] += " ${row.text}" else blocks.add(row.text)
-            open = if (centered) null else row
+            blocks.add(row.text)
         }
-        if (row.text.last() in ";:") open = null
+        val long = row.right - row.left > 0.55 * pageWidth // dòng ngắn là tên cơ quan hoặc tựa đã trọn vẹn
+        title = if (heading && row.centered && row.upper && long && row.text.last() != ':') row else null
+        open = if (heading || (row.centered && !bullet) || row.text.last() in ";:") null else row
     }
-    return blocks.joinToString("\n\n") + "\n"
+    return if (blocks.isEmpty()) "" else blocks.joinToString("\n\n") + "\n"
 }

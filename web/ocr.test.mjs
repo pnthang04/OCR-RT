@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cropLine, ctcDecode, findBoxes, lineViews, minAreaRect, resize, sortBoxes, toMarkdown, trimEnd } from "./ocr.js";
+import { cropLine, ctcDecode, findBoxes, headingLevels, inkDensity, lineViews, minAreaRect, resize, sortBoxes, toMarkdown, trimEnd } from "./ocr.js";
 
 test("ctcDecode bỏ ô trống, ký tự lặp và hiểu dấu cách", () => {
   const path = [1, 1, 0, 1, 2, 3, 3, 0];
@@ -68,10 +68,45 @@ test("toMarkdown nhận ra tiêu đề, mục, gạch đầu dòng và nối đo
   ];
   assert.equal(
     toMarkdown(lines),
-    "# THÔNG BÁO\n\nThư viện tổ chức ngày hội đọc sách năm nay.\n\n### 1. Thời gian\n\n- Từ 8 giờ;\n- Tại sân.\n\nMỗi gia đình được mượn 6 quyển.\n\nNgày 20 tháng 02\n\nBan tổ chức\n",
+    "# THÔNG BÁO\n\nThư viện tổ chức ngày hội đọc sách năm nay.\n\n## 1. Thời gian\n\n- Từ 8 giờ;\n- Tại sân.\n\nMỗi gia đình được mượn 6 quyển.\n\nNgày 20 tháng 02\n\nBan tổ chức\n",
   );
   assert.equal(toMarkdown([]), "");
   const big = line(0, 100, 600, "Hướng dẫn sử dụng");
   big.box.h = 48;
   assert.equal(toMarkdown([big, line(1, 100, 900, "Đọc kỹ trước khi dùng."), line(2, 100, 400, "Xin cảm ơn.")]).split("\n")[0], "# Hướng dẫn sử dụng");
+});
+
+test("headingLevels dùng nét đậm, bỏ qua quốc hiệu và danh sách đánh số", () => {
+  const line = (row, left, right, text, ink = 10, h = 30) => ({ text, ink, box: { row, cx: (left + right) / 2, w: right - left, h, angle: 0 } });
+  const lines = [
+    line(0, 250, 750, "CỘNG HÒA XÃ HỌI CHỦ NGHĨA VIỆT NAM", 13),
+    line(1, 300, 700, "Độc lập - Tự do - Hạnh phúc", 13),
+    line(2, 300, 700, "ĐƠN ĐỀ NGHỊ", 14),
+    line(3, 300, 700, "Về việc mượn sách", 13),
+    line(4, 100, 400, "Lịch trình dự kiến", 13),
+    line(5, 100, 900, "Các em tập trung tại sân trường, nhận tài liệu và chia nhóm"),
+    line(6, 100, 400, "để tham gia."),
+    line(7, 100, 400, "1. Nước uống"),
+    line(8, 100, 400, "1.1. Phạm vi"),
+    line(9, 100, 400, "Chương 2. Kết quả", 13),
+    line(10, 100, 900, "2. Giá thuê là 4.500.000 đồng mỗi tháng và được thanh toán"),
+    line(11, 100, 400, "trước ngày 5."),
+    line(12, 100, 400, "Tổng số 3 học sinh"),
+  ];
+  assert.deepEqual(headingLevels(lines), [0, 0, 1, 2, 2, 0, 0, 0, 3, 2, 0, 0, 0]);
+  assert.deepEqual(headingLevels([]), []);
+  const columns = [line(0, 100, 300, "Nơi nhận"), line(0, 600, 900, "HIỆU TRƯỞNG"), line(1, 100, 300, "tổ chuyên môn")];
+  assert.equal(toMarkdown(columns), "Nơi nhận HIỆU TRƯỞNG\n\ntổ chuyên môn\n");
+  const title = [line(0, 220, 780, "THÓI QUEN ĐỌC SÁCH"), line(1, 300, 700, "CỦA HỌC SINH"), line(2, 100, 900, "Phần lớn các em thích đọc.")];
+  assert.equal(toMarkdown(title).split("\n")[0], "# THÓI QUEN ĐỌC SÁCH CỦA HỌC SINH");
+});
+
+test("inkDensity đo đúng lượng mực và không phụ thuộc độ sáng của giấy", () => {
+  const draw = (stroke, paper) => {
+    const data = new Uint8Array(100 * 20 * 3).fill(paper);
+    for (let y = 5; y < 15; y++) for (let x = 0; x < 100; x++) if (x % 10 < stroke) data.fill(0, (y * 100 + x) * 3, (y * 100 + x) * 3 + 3);
+    return { data, width: 100, height: 20, channels: 3 };
+  };
+  assert.ok(Math.abs(inkDensity(draw(2, 255)) - 2) < 1e-6);
+  assert.ok(Math.abs(inkDensity(draw(3, 180)) - 3) < 1e-6);
 });

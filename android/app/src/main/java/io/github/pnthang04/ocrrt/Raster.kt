@@ -91,6 +91,18 @@ fun Raster.lineViews(): List<Raster> = listOf(
     blur(max(0.5, height / 70.0)),
 )
 
+/** Lượng mực trên mỗi điểm ảnh chiều dài dòng, cùng cách tính với web/ocr.js. Chữ in đậm tốn nhiều mực hơn chữ thường cùng cỡ. */
+fun Raster.inkDensity(): Double {
+    val counts = IntArray(256)
+    val gray = IntArray(width * height) { i -> ((at(i * 3) + at(i * 3 + 1) + at(i * 3 + 2)) / 3).also { counts[it]++ } }
+    var paper = 255 // nền giấy: mức sáng mà 20% điểm ảnh đạt tới
+    var above = counts[255]
+    while (above < 0.2 * gray.size) above += counts[--paper]
+    var ink = 0.0
+    for (value in gray) ink += max(0, paper - value)
+    return if (paper > 0) ink / paper / width else 0.0
+}
+
 /** Cắt một khung nghiêng ra thành ảnh dòng chữ nằm ngang. */
 fun Raster.cropLine(box: Box): Raster {
     val vertical = box.h > 2.5 * box.w

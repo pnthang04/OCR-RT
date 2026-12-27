@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
     private var reader: Reader? = null // chỉ dùng trong luồng worker
     private val fields = LinkedHashMap<Int, EditText>()
     private var boxes = listOf<Box>()
+    private var inks = listOf<Double>()
     private var doubts = 0
 
     private lateinit var status: TextView
@@ -114,6 +115,7 @@ class MainActivity : ComponentActivity() {
     private fun read(cleanUp: () -> Unit = {}, source: () -> ImageDecoder.Source) {
         val current = job.incrementAndGet()
         boxes = emptyList()
+        inks = emptyList()
         fields.clear()
         doubts = 0
         list.removeAllViews()
@@ -159,7 +161,12 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                post(current) { if (fields.isNotEmpty()) copies.visibility = View.VISIBLE }
+                val density = lines.map { it.inkDensity() }
+                post(current) {
+                    inks = density
+                    showHeadings()
+                    if (fields.isNotEmpty()) copies.visibility = View.VISIBLE
+                }
                 for ((index, line) in lines.withIndex()) {
                     if (current != job.get()) return@execute
                     val others = if (texts[index].isEmpty()) emptyList() else engine().recheck(line, texts[index])
@@ -214,6 +221,17 @@ class MainActivity : ComponentActivity() {
         list.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(2) })
     }
 
+    /** Hiện tiêu đề to và đậm ngay trên màn hình, cùng cách đoán với bản Markdown. */
+    private fun showHeadings() {
+        val levels = headingLevels(currentLines())
+        fields.values.forEachIndexed { i, field ->
+            if (levels[i] == 0) return@forEachIndexed
+            field.typeface = Typeface.DEFAULT_BOLD
+            field.textSize = when (levels[i]) { 1 -> 22f; 2 -> 18f; else -> 16f }
+            ViewCompat.setAccessibilityHeading(field, true)
+        }
+    }
+
     private fun markDoubtful(index: Int, others: List<String>) {
         val row = fields[index]?.parent as? LinearLayout ?: return
         doubts++
@@ -242,7 +260,7 @@ class MainActivity : ComponentActivity() {
         scroll.smoothScrollTo(0, (field.parent as View).top)
     }
 
-    private fun currentLines() = fields.map { (index, field) -> TextLine(boxes[index], field.text.toString()) }
+    private fun currentLines() = fields.map { (index, field) -> TextLine(boxes[index], field.text.toString(), inks.getOrElse(index) { 0.0 }) }
 
     private fun copy(text: String) {
         getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("OCR-RT", text))

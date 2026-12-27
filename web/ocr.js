@@ -263,6 +263,21 @@ export function cropLine(img, box) {
   return { data: out, width: w, height: h, channels: 3 };
 }
 
+/** Lượng mực trên mỗi điểm ảnh chiều dài dòng. Chữ in đậm tốn nhiều mực hơn chữ thường cùng cỡ, kể cả khi ảnh hơi mờ. */
+export function inkDensity({ data, width, height, channels: c }) {
+  const gray = new Uint8Array(width * height);
+  const counts = new Uint32Array(256);
+  for (let i = 0; i < gray.length; i++) {
+    gray[i] = Math.floor((data[i * c] + data[i * c + 1] + data[i * c + 2]) / 3);
+    counts[gray[i]]++;
+  }
+  let paper = 255; // nền giấy: mức sáng mà 20% điểm ảnh đạt tới
+  for (let above = counts[255]; above < 0.2 * gray.length; above += counts[--paper]);
+  let ink = 0;
+  for (const value of gray) ink += Math.max(0, paper - value);
+  return paper ? ink / paper / width : 0;
+}
+
 /** Bỏ dấu câu cuối dòng khi so các lần đọc, giống lúc đánh giá. */
 export const trimEnd = (text) => text.replace(/[\s.,;:!?…]+$/u, "");
 
@@ -316,66 +331,116 @@ export class Reader {
 }
 
 const BULLET = /^[-–—•+*]\s*/u;
-const SECTION = /^(?:(?:PHẦN|CHƯƠNG|MỤC|Phần|Chương|Mục|Điều)\s+[\dIVXLC]+|[IVXLC]+[.)]|\d+(?:\.\d+)*[.)])\s*\S/u;
+const CHAPTER = /^(?:(?:PHẦN|CHƯƠNG|MỤC|Phần|Chương|Mục|Điều)\s+[\dIVXLC]+|[IVXLC]+[.)])\s*\S/u;
+const NUMBERED = /^(\d+(?:\.\d+)*)[.)]\s*[^\d\s]|^(\d+(?:\.\d+)+)\s+\p{L}/u;
+const plain = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").replace(/[đĐ]/g, "D").toUpperCase().replace(/[^A-Z]/g, "");
+/** Quốc hiệu, tiêu ngữ: in đậm và căn giữa nhưng không phải tiêu đề của văn bản. */
+const isMotto = (text) => /^(CONGHOAXAHOICHUNGHIA|DOCLAPTUDOHANHPHUC)/.test(plain(text));
+const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
-/**
- * Dựng Markdown từ các dòng đã đọc, chỉ dựa vào vị trí, cỡ chữ và cách đánh số. Đây là phỏng đoán:
- * chưa dựng lại bảng, và dòng nhiều cột chỉ được nối bằng khoảng trắng.
- * `lines`: [{ box, text }] theo thứ tự đọc.
- */
-export function toMarkdown(lines) {
+/** Gom các dòng cùng hàng và đoán cấp tiêu đề của từng hàng (0 là chữ thường) từ vị trí, cỡ chữ, nét đậm và cách đánh số. */
+function readRows(lines) {
   const rows = [];
-  for (const { box, text } of lines) {
-    if (!text.trim()) continue;
+  lines.forEach(({ box, text, ink = 0 }, index) => {
+    if (!text.trim()) return;
     const half = (box.w * Math.cos(box.angle)) / 2;
-    const part = { left: box.cx - half, right: box.cx + half, height: box.h, text: text.trim() };
+    const part = { left: box.cx - half, right: box.cx + half, height: box.h, ink, text: text.trim() };
     const last = rows[rows.length - 1];
     if (last && last.id === box.row) {
+      last.columns ||= part.left - last.right > 1.5 * part.height;
       last.right = part.right;
       last.text += ` ${part.text}`;
-      last.parts++;
-    } else rows.push({ ...part, id: box.row, parts: 1 });
-  }
-  if (!rows.length) return "";
+      last.lines.push(index);
+    } else rows.push({ ...part, id: box.row, lines: [index], columns: false });
+  });
+  if (!rows.length) return { rows, pageLeft: 0, pageRight: 0 };
   const pageLeft = Math.min(...rows.map((r) => r.left));
   const pageRight = Math.max(...rows.map((r) => r.right));
   const pageWidth = pageRight - pageLeft;
-  const typical = rows.map((r) => r.height).sort((a, b) => a - b)[Math.floor(rows.length / 2)];
-  const blocks = [];
-  let open = null; // dòng trước, nếu đoạn hoặc mục của nó có thể còn tiếp
-  let hasTitle = false;
+  const typical = median(rows.map((r) => r.height));
+  const typicalInk = median(rows.map((r) => r.ink));
   for (const row of rows) {
     const letters = row.text.replace(/[^\p{L}]/gu, "");
-    const upper = letters.length > 2 && letters === letters.toLocaleUpperCase("vi");
-    const centered =
-      row.parts === 1 && row.left - pageLeft > 0.1 * pageWidth && Math.abs(row.left - pageLeft - (pageRight - row.right)) < 0.12 * pageWidth;
-    const section = SECTION.test(row.text) && row.text.length <= 80 && !/[;,.]$/.test(row.text);
-    const lower = /^\p{Ll}/u.test(row.text);
+    const indent = row.left - pageLeft;
+    row.single = row.lines.length === 1;
+    row.upper = letters.length > 2 && letters === letters.toLocaleUpperCase("vi");
+    row.centered = row.single && indent > 0.1 * pageWidth && Math.abs(indent - (pageRight - row.right)) < 0.12 * pageWidth;
+    row.bolder = typicalInk > 0 ? row.ink / typicalInk : 0;
+    row.bold = row.bolder > 1.18;
+    row.big = row.single && row.height > 1.35 * typical;
+    row.short = letters.length > 2 && row.text.length <= 80 && !/[;,.]$/.test(row.text);
+  }
+  // Trang có tiêu đề in đậm ở lề trái thì mục "1." chữ thường là danh sách, không phải tiêu đề.
+  const boldHeadings = rows.some((r) => r.bold && r.short && r.single && !r.centered && r.left - pageLeft < 0.1 * pageWidth && !isMotto(r.text));
+  let hasTitle = false;
+  let hasChapter = false;
+  rows.forEach((row, i) => {
+    row.level = 0;
+    if (!row.short || isMotto(row.text)) return;
+    const full = row.right > pageRight - 0.08 * pageWidth;
+    if (full && /^\p{Ll}/u.test(rows[i + 1]?.text ?? "")) return; // câu còn chạy tiếp xuống dòng dưới
+    const atLeft = row.single && row.left - pageLeft < 0.1 * pageWidth;
+    const letters = row.text.replace(/[^\p{L}]/gu, "").length;
+    const number = NUMBERED.exec(row.text);
+    if (CHAPTER.test(row.text) && !row.centered) {
+      row.level = 2;
+      hasChapter = true;
+    } else if (number && !row.centered && !row.big) {
+      const depth = (number[1] ?? number[2]).split(".").length;
+      if (depth === 1 && boldHeadings && row.bolder < 1.1) return;
+      row.level = Math.min(4, Math.max(depth + 1, hasChapter ? 3 : 2));
+    } else if (BULLET.test(row.text)) return;
+    else if ((row.centered && (row.upper || row.bold)) || row.big) {
+      row.level = hasTitle ? 2 : 1;
+      hasTitle = true;
+    } else if (atLeft && !full && (row.bold || (hasTitle && row.upper && letters > 5 && letters > 0.6 * row.text.length))) {
+      row.level = !hasTitle && row.height > 1.15 * typical ? 1 : 2;
+      hasTitle ||= row.level === 1;
+    }
+  });
+  return { rows, pageLeft, pageRight };
+}
+
+/** Cấp tiêu đề của từng dòng, theo thứ tự đầu vào; 0 là chữ thường. */
+export function headingLevels(lines) {
+  const levels = lines.map(() => 0);
+  for (const row of readRows(lines).rows) for (const index of row.lines) levels[index] = row.level;
+  return levels;
+}
+
+/**
+ * Dựng Markdown từ các dòng đã đọc. Đây là phỏng đoán: chưa dựng lại bảng, và dòng nhiều cột chỉ được nối bằng khoảng trắng.
+ * `lines`: [{ box, text, ink }] theo thứ tự đọc, `ink` lấy từ `inkDensity` và có thể bỏ trống.
+ */
+export function toMarkdown(lines) {
+  const { rows, pageLeft, pageRight } = readRows(lines);
+  const pageWidth = pageRight - pageLeft;
+  const blocks = [];
+  let open = null; // dòng trước, nếu đoạn hoặc mục của nó có thể còn tiếp
+  let title = null; // dòng trước, nếu nó là tiêu đề chữ hoa căn giữa và có thể còn tiếp
+  for (const row of rows) {
     const continues =
       open &&
-      !centered &&
+      !row.centered &&
+      !row.columns &&
+      !open.columns &&
       row.left - pageLeft < 0.3 * pageWidth && // khối chữ ký bên phải giữ từng dòng
       Math.abs(row.left - open.left) < 0.08 * pageWidth &&
-      (open.right > pageRight - 0.12 * pageWidth || (lower && open.right > pageRight - 0.35 * pageWidth && !/[.!?]$/.test(open.text)));
-    const big = row.parts === 1 && row.height > 1.35 * typical && letters.length > 2 && row.text.length <= 80 && !/[;,.]$/.test(row.text);
-    if ((centered && upper) || big) {
-      blocks.push(`${hasTitle ? "##" : "#"} ${row.text}`);
-      hasTitle = true;
-      open = null;
-    } else if (section) {
-      blocks.push(`${hasTitle ? "###" : "##"} ${row.text}`);
-      open = null;
-    } else if (BULLET.test(row.text)) {
+      (open.right > pageRight - 0.12 * pageWidth ||
+        (/^\p{Ll}/u.test(row.text) && open.right > pageRight - 0.35 * pageWidth && !/[.!?]$/.test(open.text)));
+    const heading = row.level > 0;
+    if (heading && title && row.centered && row.upper && Math.abs(row.height - title.height) < 0.2 * title.height) {
+      blocks[blocks.length - 1] += ` ${row.text}`;
+    } else if (heading) blocks.push(`${"#".repeat(row.level)} ${row.text}`);
+    else if (BULLET.test(row.text)) {
       const item = `- ${row.text.replace(BULLET, "")}`;
       if (blocks.length && blocks[blocks.length - 1].startsWith("- ")) blocks[blocks.length - 1] += `\n${item}`;
       else blocks.push(item);
-      open = row;
-    } else {
-      if (continues) blocks[blocks.length - 1] += ` ${row.text}`;
-      else blocks.push(row.text);
-      open = centered ? null : row;
-    }
-    if (/[;:]$/.test(row.text)) open = null;
+    } else if (continues) blocks[blocks.length - 1] += ` ${row.text}`;
+    else blocks.push(row.text);
+    const long = row.right - row.left > 0.55 * pageWidth; // dòng ngắn là tên cơ quan hoặc tựa đã trọn vẹn
+    title = heading && row.centered && row.upper && long && !/:$/.test(row.text) ? row : null;
+    open = heading || (row.centered && !BULLET.test(row.text)) || /[;:]$/.test(row.text) ? null : row;
   }
-  return `${blocks.join("\n\n")}\n`;
+  return blocks.length ? `${blocks.join("\n\n")}\n` : "";
 }
