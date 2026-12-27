@@ -1,4 +1,4 @@
-import { toMarkdown } from "./ocr.js";
+import { headingLevels, toMarkdown } from "./ocr.js";
 
 const $ = (id) => document.getElementById(id);
 const MAX_SIDE = 3000;
@@ -37,6 +37,18 @@ function addLine(index, read) {
   item.append(text);
   results[index].item = item;
   $("lines").append(item);
+}
+
+/** Hiện tiêu đề to và đậm ngay trên trang, cùng cách đoán với bản Markdown. */
+function showHeadings() {
+  const shown = results.filter((r) => r.item);
+  headingLevels(currentLines()).forEach((level, i) => {
+    const text = shown[i].item.querySelector(".text");
+    if (!level) return;
+    text.setAttribute("role", "heading");
+    text.setAttribute("aria-level", level + 1);
+    text.classList.add(`level-${level}`);
+  });
 }
 
 function markDoubtful(index, others) {
@@ -111,9 +123,13 @@ worker.addEventListener("message", ({ data }) => {
   if (data.job !== job) return;
   if (data.type === "boxes") showBoxes(data.boxes);
   else if (data.type === "line") {
+    results[data.index].ink = data.ink;
     if (data.text) addLine(data.index, data.text);
     status(`Đang đọc dòng ${data.index + 1}/${results.length}…`, (data.index + 1) / results.length);
-  } else if (data.type === "read") console.info(`Hiện hết chữ: ${Math.round(data.ms)} ms`);
+  } else if (data.type === "read") {
+    showHeadings();
+    console.info(`Hiện hết chữ: ${Math.round(data.ms)} ms`);
+  }
   else if (data.type === "checked") {
     if (data.others.length) markDoubtful(data.index, data.others);
     status(`Đã đọc xong. Đang kiểm tra lại dòng ${data.index + 1}/${results.length}…`, (data.index + 1) / results.length);
@@ -133,7 +149,7 @@ document.addEventListener("drop", (event) => {
   const file = [...event.dataTransfer.files].find((f) => f.type.startsWith("image/"));
   if (file) process(file);
 });
-const currentLines = () => results.filter((r) => r.item).map(({ box, item }) => ({ box, text: item.querySelector(".text").textContent }));
+const currentLines = () => results.filter((r) => r.item).map(({ box, ink, item }) => ({ box, ink, text: item.querySelector(".text").textContent }));
 
 function plainText(lines) {
   return lines.map(({ box, text }, i) => (i === 0 ? "" : lines[i - 1].box.row === box.row ? "\t" : "\n") + text).join("");
