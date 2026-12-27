@@ -11,6 +11,7 @@ App **không có quyền Internet**; ảnh chụp được xoá khỏi bộ nh�
 
 GitHub Actions (`.github/workflows/android.yml`) chạy test, build APK arm64 và chạy app trên máy ảo ở chế độ máy bay.
 APK nằm trong mục Artifacts của mỗi lần chạy.
+Đẩy tag `v*` thì APK được đăng lên trang Releases, sau khi mọi bước kiểm tra đều qua.
 
 Tự build cần JDK 17, Android SDK 35 và Gradle 8.9. Hai file model không nằm trong nhánh `main`, lấy từ nhánh của trang demo:
 
