@@ -4,7 +4,7 @@
 
 Phần đọc chữ là một model khoảng **2,5 MB**, fine-tune từ PP-OCRv6 tiny của PaddlePaddle.
 
-**[Dùng thử trong trình duyệt](https://pnthang04.github.io/OCR-RT/)** (ảnh không rời khỏi máy bạn)
+**[Dùng thử trong trình duyệt](https://pnthang04.github.io/OCR-RT/)** (ảnh không rời khỏi máy bạn) · **[Tải model trên Hugging Face](https://huggingface.co/thangkt/ocr-rt-checkpoints)**
 
 > 🚧 **Đang làm (12/2026).** Model tiếng Việt đã train xong, có trang demo và app Android bản đầu (`android/`). App mới chạy thử trên máy ảo, chưa thử trên điện thoại thật. [Tải APK bản thử 0.2](https://github.com/pnthang04/OCR-RT/releases/tag/v0.2) (Android 9 trở lên, arm64).
 
@@ -138,8 +138,8 @@ legacy/       hướng cũ: Vintern đọc cả trang và API Tesseract
 ## Nguồn sử dụng
 
 - **Model gốc và công cụ train:** [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), Apache 2.0.
-- **Dòng scan thật:** [ocr_scan_vi_01](https://huggingface.co/datasets/ademax/ocr_scan_vi_01). Bộ này không ghi giấy phép, cần làm rõ trước khi phát hành model.
+- **Dòng scan thật:** [ocr_scan_vi_01](https://huggingface.co/datasets/ademax/ocr_scan_vi_01). Bộ này không ghi giấy phép; model chính có học từ đó, nên cần làm rõ trước khi dùng thương mại. Bản `tiny_vi_syn` không học từ bộ này.
 - **Văn bản để tạo ảnh:** [Wikipedia tiếng Việt](https://huggingface.co/datasets/wikimedia/wikipedia), CC BY-SA.
 - **Model so sánh:** [PP-OCRv5 tiếng Việt](https://huggingface.co/dekthedev/PP-OCRv5-mobile-rec-vi-synth-RK3588), [PP-OCRv6 medium tiếng Việt](https://huggingface.co/tieubaoca/pp-ocrv6-medium-rec-vietnamese), [Tesseract](https://github.com/tesseract-ocr/tesseract).
 
-Repo không chứa dữ liệu và trọng số model.
+Repo không chứa dữ liệu train; trọng số model nằm trên [Hugging Face](https://huggingface.co/thangkt/ocr-rt-checkpoints).
