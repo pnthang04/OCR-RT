@@ -14,6 +14,12 @@ python score_reviewed.py                    # chấm 400 dòng đầu bằng nh�
 
 `score_reviewed.py` cần `out_v5vi_clean.json`, vì 28 nhãn sai được thay bằng kết quả đọc đúng của model đó.
 
+Chấm trên ảnh hoá đơn thật của MC-OCR 2021 (tải và giải nén các mục `text_recognition*` của bộ trên Kaggle):
+
+```bash
+python mcocr.py <thư mục ảnh dòng> text_recognition_val_data.txt ten=model.onnx:vi_dict.txt
+```
+
 Chấm một model mới trên cùng 400 dòng (CER, tốc độ, khả năng tự phát hiện dòng sai):
 
 ```bash

@@ -13,6 +13,7 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 - Dự phòng theo thứ tự: PP-OCRv6 small, PP-OCRv5 mobile tiếng Việt (mốc so sánh, CER 0,73%).
 - Dữ liệu train: 150.000 dòng tạo từ Wikipedia, 9.033 dòng scan thật kèm bản làm xấu, mỗi bản lặp 3 lần; tổng 204.198 dòng. Loại 1.368 dòng scan gần trùng tập test. Val 1.200 dòng (600 scan, 600 tạo).
 - Tập test: 400 dòng đầu của tập test `ademax/ocr_scan_vi_01`, nhãn đã soát (44 dòng được sửa). Giấy phép bộ dữ liệu không ghi rõ.
+- Benchmark ngoài: 1.300 dòng val của MC-OCR 2021 (ảnh hoá đơn chụp thật), CER bản chính 13,71%, bản demo 13,05%, PP-OCRv5 9,49%, tiny gốc 17,91%. Bản tiny tiếng Việt đọc số kém cả bản gốc (`docs/research/ket-qua-mc-ocr.md`). Không dùng phần val này để train hay chọn model.
 - Ưu tiên văn bản thường; bảng biểu chỉ đo khả năng đọc chữ và số trong ô, chưa dựng lại hàng cột.
 
 - Demo web (`web/`): chạy ONNX Runtime Web một luồng trong Web Worker, ảnh không rời máy. Bản công khai chỉ dùng model train bằng dữ liệu tự tạo, vì `ocr_scan_vi_01` không ghi giấy phép.

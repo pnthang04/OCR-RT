@@ -1,12 +1,92 @@
+<div align="center">
+<img src="docs/images/icon.svg" width="72" alt="">
+
 # OCR-RT
 
-**Chụp giấy tờ tiếng Việt, đọc ra chữ ngay trên điện thoại, không cần mạng, và biết chỗ nào có thể đọc sai.**
+**Chụp giấy tờ tiếng Việt, đọc ra chữ ngay trên máy, không cần mạng.**<br>
+Model đọc chữ chỉ 2,5 MB, khoảng 8 ms mỗi dòng, tô vàng chỗ có thể đọc sai để bạn xem lại.
 
-Phần đọc chữ là một model khoảng **2,5 MB**, fine-tune từ PP-OCRv6 tiny của PaddlePaddle.
+[![CI](https://github.com/pnthang04/OCR-RT/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/pnthang04/OCR-RT/actions/workflows/android.yml)
+![PaddlePaddle](https://img.shields.io/badge/PaddlePaddle-0062b0?logo=paddlepaddle&logoColor=white)
+![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-005ced?logo=onnx&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776ab?logo=python&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-7f52ff?logo=kotlin&logoColor=white)
+![Android](https://img.shields.io/badge/Android-9%2B-34a853?logo=android&logoColor=white)
+![WebAssembly](https://img.shields.io/badge/WebAssembly-654ff0?logo=webassembly&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-e8a800?logo=javascript&logoColor=white)
+[![Hugging Face](https://img.shields.io/badge/Hugging%20Face-model-ff9d00?logo=huggingface&logoColor=white)](https://huggingface.co/thangkt/ocr-rt-checkpoints)
 
-**[Dùng thử trong trình duyệt](https://pnthang04.github.io/OCR-RT/)** (ảnh không rời khỏi máy bạn) · **[Tải model trên Hugging Face](https://huggingface.co/thangkt/ocr-rt-checkpoints)**
+![Model: 2,5 MB](https://img.shields.io/badge/Model-2%2C5%20MB-2563eb)
+![CER bản scan: 0,54%](https://img.shields.io/badge/CER%20b%E1%BA%A3n%20scan-0%2C54%25-2ea44f)
+![CER ảnh hoá đơn thật: 13%](https://img.shields.io/badge/CER%20ho%C3%A1%20%C4%91%C6%A1n%20ch%E1%BB%A5p%20th%E1%BA%ADt-13%25-d97706)
+![Quyền Internet: không](https://img.shields.io/badge/Quy%E1%BB%81n%20Internet-kh%C3%B4ng-0f5c4d)
 
-> 🚧 **Đang làm (12/2026).** Model tiếng Việt đã train xong, có trang demo và app Android bản đầu (`android/`). App mới chạy thử trên máy ảo, chưa thử trên điện thoại thật. [Tải APK bản thử 0.2](https://github.com/pnthang04/OCR-RT/releases/tag/v0.2) (Android 9 trở lên, arm64).
+[**Xem demo**](https://pnthang04.github.io/OCR-RT/) · [Tải app Android](https://github.com/pnthang04/OCR-RT/releases/tag/v0.2) · [Model trên Hugging Face](https://huggingface.co/thangkt/ocr-rt-checkpoints) · [Kế hoạch](docs/KE_HOACH.md)
+
+<a href="https://pnthang04.github.io/OCR-RT/"><img src="docs/images/demo.jpg" width="860" alt="Bên trái là ảnh giấy tờ với khung từng dòng, bên phải là chữ đọc được, dòng nghi sai được tô vàng"></a>
+</div>
+
+> [!NOTE]
+> Dự án đang làm (12/2026). Đọc tốt bản scan rõ, còn yếu trên ảnh chụp thật. App Android mới chạy trên máy ảo, chưa thử trên điện thoại thật.
+
+## Kết quả
+
+### Độ chính xác
+
+Tỉ lệ sai ký tự (CER), càng thấp càng tốt:
+
+| Model | Phần đọc chữ | Scan hành chính | Giả lập ảnh chụp | **MC-OCR 2021**, ảnh hoá đơn thật | Tốc độ mỗi dòng* |
+|---|---:|---:|---:|---:|---:|
+| **Dự án này, bản chính** | **2,5 MB** | **0,54%** | 1,78% | 13,71% | **8 ms** |
+| **Dự án này, bản demo và app** | **2,5 MB** | 1,24% | 4,62% | 13,05% | **8 ms** |
+| PP-OCRv5 mobile tiếng Việt | 8 MB | 0,73% | **0,80%** | **9,49%** | 64 ms |
+| PP-OCRv6 tiny, bản gốc | 4,4 MB | 15,98% | 18,02% | 17,91% | 10 ms |
+| PP-OCRv6 medium tiếng Việt** | 62 MB | 2,09% | 36,90% | – | – |
+| Tesseract 5 | – | 4,37% | 8,63% | – | – |
+
+<sub>* 2 luồng CPU trên máy Kaggle, chưa phải điện thoại. ** Chỉ chấm 250 dòng đầu.</sub>
+
+**Các bộ test**
+
+| Bộ | Gồm gì | Nhãn |
+|---|---|---|
+| Scan hành chính | 400 dòng đầu phần test của [ocr_scan_vi_01](https://huggingface.co/datasets/ademax/ocr_scan_vi_01) | AI soát lại, sửa 44 dòng |
+| Giả lập ảnh chụp | Cùng 400 dòng, làm nghiêng và mờ bằng máy | Như trên |
+| MC-OCR 2021 | Cả 1.300 dòng val cắt từ ảnh hoá đơn chụp bằng điện thoại ([bản trên Kaggle](https://www.kaggle.com/datasets/domixi1989/vietnamese-receipts-mc-ocr-2021)) | Giữ nguyên, có một số nhãn sai |
+
+- **Bản scan:** sai ít hơn PP-OCRv5 và nhanh hơn khoảng 7 lần. Bản chính có học khoảng 9.000 dòng cùng nguồn với tập test (đã loại dòng gần trùng), nên lợi thế này chưa chắc giữ được ở giấy tờ khác.
+- **Ảnh hoá đơn thật:** tốt hơn bản gốc nhưng vẫn kém PP-OCRv5. Đây là điểm cần cải thiện nhất. Số này tính trên dòng cắt sẵn, không phải thước đo chính thức của cuộc thi.
+- **Bản demo và app** chỉ học từ dữ liệu tự tạo, vì bộ scan không ghi giấy phép.
+
+Chi tiết: [kết quả giai đoạn 3](docs/research/ket-qua-giai-doan-3.md) · [MC-OCR 2021](docs/research/ket-qua-mc-ocr.md).
+
+### Phát hiện dòng đọc sai
+
+Tỉ lệ dòng sai tìm được khi người dùng chỉ xem lại 20% số dòng đáng ngờ nhất:
+
+| Cách chọn dòng | Bản scan | Giả lập ảnh chụp |
+|---|---:|---:|
+| Chọn ngẫu nhiên | ~20% | ~20% |
+| Đọc lại 4 lần, model của dự án | 55% | 37% |
+| Đọc lại 4 lần, PP-OCRv5 | 71% | 54% |
+
+Với model của dự án, cách này chưa đạt mục tiêu 60%. Ghép thêm điểm tin cậy và luật âm tiết tiếng Việt cũng không cải thiện rõ ([chi tiết](docs/research/ket-qua-tin-hieu-nghi-ngo.md)).
+
+<sub>Không tính lỗi dấu câu cuối dòng.</sub>
+
+Cách đo và khoảng tin cậy: [kết quả giai đoạn 1](docs/research/ket-qua-giai-doan-1.md).
+
+## Điều đáng kể nhất
+
+**79% số dòng đọc sai, và thủ phạm chính là vị trí của dấu.** Bản đầu chỉ học từ dữ liệu tự tạo nhìn mặt chữ rất tốt: bỏ dấu đi thì chỉ sai 0,61% ký tự. Nhưng nó hay nhầm dấu chồng, như `ề` thành `ễ`, `ố` thành `ó`. Lý do nằm ở phông chữ: Times New Roman và Arial đặt dấu thanh **chồng thẳng** trên dấu mũ, còn phông miễn phí dùng để tạo dữ liệu đặt **lệch sang bên**.
+
+| 60 câu in rõ, không làm mờ | Sai ký tự |
+|---|---:|
+| Liberation Serif, dấu lệch bên | 0,00% |
+| Liberation Serif, **chỉ đổi** sang dấu chồng | 3,57% |
+| Times New Roman | 3,57% |
+
+Dự án tự dựng phông có dấu chồng rồi train tiếp. Lỗi trên chữ Times về **0%**, còn trên 400 dòng scan thật giảm **từ 3,95% xuống 1,24%**, số dòng có lỗi từ 79% còn 29%, mà không train thêm trên ảnh thật nào.
 
 ## Vấn đề
 
@@ -33,46 +113,16 @@ flowchart LR
 
 1. **Dạy tiếng Việt:** bỏ 6.174 chữ Hán, thêm 92 chữ còn thiếu. Model đọc chữ giảm từ 4,4 MB còn 2,5 MB.
 2. **Tạo dữ liệu:** 150.000 ảnh dòng chữ giả lập bản scan và ảnh chụp, cộng khoảng 9.000 dòng scan thật. Dòng gần giống tập test đều bị loại.
-3. **Sửa phông chữ:** Times và Arial đặt dấu thanh chồng thẳng trên dấu mũ, còn phông miễn phí đặt lệch sang bên. Chỉ khác biệt này đã khiến model sai 3,57% thay vì 0% trên chữ in rõ. Dự án tự tạo phông có dấu chồng để train.
+3. **Sửa phông chữ:** tự tạo phông có dấu chồng như Times và Arial để train ([vì sao](#điều-đáng-kể-nhất)).
 4. **Phát hiện chỗ nghi sai:** đọc mỗi dòng 4 lần trên ảnh biến đổi nhẹ. Các lần đọc lệch nhau là dấu hiệu nên xem lại.
 
-## Kết quả
+## Trên màn hình điện thoại
 
-### Độ chính xác
+<div align="center">
+<img src="docs/images/phone.jpg" width="620" alt="Trang demo ở cỡ màn hình điện thoại: ảnh giấy tờ và phần chữ đã đọc, có tiêu đề">
+</div>
 
-Tỉ lệ sai ký tự (CER) trên 400 dòng scan văn bản hành chính, càng thấp càng tốt:
-
-| Model | Phần đọc chữ | Bản scan | Giả lập ảnh chụp | Tốc độ mỗi dòng* |
-|---|---:|---:|---:|---:|
-| **PP-OCRv6 tiny, tiếng Việt (dự án này)** | **2,5 MB** | **0,54%** | 1,78% | **8 ms** |
-| PP-OCRv5 mobile tiếng Việt | 8 MB | 0,73% | **0,80%** | 64 ms |
-| PP-OCRv6 medium tiếng Việt** | 62 MB | 2,09% | 36,90% | – |
-| Tesseract 5 | – | 4,37% | 8,63% | – |
-| PP-OCRv6 tiny, bản gốc | 4,4 MB | 15,98% | 18,02% | 10 ms |
-
-<sub>* 2 luồng CPU trên máy Kaggle, chưa phải điện thoại. ** Chỉ chấm 250 dòng đầu.</sub>
-
-- **Bản scan:** sai ít hơn PP-OCRv5 và nhanh hơn khoảng 7 lần. Lưu ý: một phần dữ liệu train cùng nguồn với tập test (đã loại dòng gần trùng), nên chưa chắc giữ được lợi thế trên loại giấy tờ khác.
-- **Ảnh chụp giả lập:** vẫn kém PP-OCRv5.
-- **Trang demo dùng bản khác:** chỉ học từ dữ liệu tự tạo, vì bộ scan không ghi giấy phép. Bản đó sai 1,24% trên bản scan và 4,62% trên ảnh chụp giả lập.
-
-Chi tiết: [kết quả giai đoạn 3](docs/research/ket-qua-giai-doan-3.md).
-
-### Phát hiện dòng đọc sai
-
-Tỉ lệ dòng sai tìm được khi người dùng chỉ xem lại 20% số dòng đáng ngờ nhất:
-
-| Cách chọn dòng | Bản scan | Giả lập ảnh chụp |
-|---|---:|---:|
-| Chọn ngẫu nhiên | ~20% | ~20% |
-| Đọc lại 4 lần, model của dự án | 55% | 37% |
-| Đọc lại 4 lần, PP-OCRv5 | 71% | 54% |
-
-Với model của dự án, cách này chưa đạt mục tiêu 60%. Ghép thêm điểm tin cậy và luật âm tiết tiếng Việt cũng không cải thiện rõ ([chi tiết](docs/research/ket-qua-tin-hieu-nghi-ngo.md)).
-
-<sub>Không tính lỗi dấu câu cuối dòng.</sub>
-
-Cách đo và khoảng tin cậy: [kết quả giai đoạn 1](docs/research/ket-qua-giai-doan-1.md).
+<sub>Trang demo ở cỡ màn hình điện thoại, với trang mẫu. App Android có cùng chức năng: chụp hoặc chọn ảnh, sửa chữ, sao chép chữ thường hoặc Markdown.</sub>
 
 ## Lộ trình
 
@@ -81,6 +131,7 @@ Cách đo và khoảng tin cậy: [kết quả giai đoạn 1](docs/research/ket
 - [x] Train model tiếng Việt và chấm trên tập test
 - [x] Trang demo trên GitHub Pages
 - [x] Sửa lỗi nhầm dấu chồng (`ề/ễ`, `ố/ỗ`)
+- [x] Chấm trên bộ công khai MC-OCR 2021
 - [ ] Đọc ảnh chụp tốt hơn ← *đang ở đây*
 - [x] Thử nén INT8: loại vì sai nhiều hơn gấp đôi trên ảnh chụp mà không nhanh hơn ([chi tiết](docs/research/ket-qua-nen-int8.md))
 - [ ] Hoàn thiện phần cảnh báo chỗ nghi sai
@@ -131,9 +182,9 @@ legacy/       hướng cũ: Vintern đọc cả trang và API Tesseract
 
 ## Hạn chế
 
-- Chưa thử trên bảng biểu, hoá đơn, chữ viết tay hay ảnh chụp thật bằng điện thoại.
-- Tập test chỉ có văn bản hành chính. Nhãn do AI soát bằng mắt, chưa có người kiểm tra lại.
-- Mỗi bản mới train một lần, và chỉ đo trên một nguồn giấy tờ.
+- Còn sai nhiều trên ảnh hoá đơn chụp thật (khoảng 13% ký tự). Chưa dựng lại bảng, chưa hỗ trợ chữ viết tay.
+- Nhãn của tập scan do AI soát bằng mắt, chưa có người kiểm tra lại.
+- Mỗi bản mới train một lần.
 
 ## Nguồn sử dụng
 
