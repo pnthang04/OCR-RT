@@ -1,6 +1,6 @@
 # OCR-RT Project Memory
 
-Last verified: 2026-12-27
+Last verified: 2026-12-30
 
 ## Purpose
 
@@ -27,6 +27,7 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 
 - Các model có sẵn và tín hiệu nghi ngờ: `docs/research/ket-qua-giai-doan-1.md`.
 - 400 dòng test, CER scan / giả lập chụp: tiny tiếng Việt 0,54% / 1,78%; bản chỉ dữ liệu tạo 3,95% / 5,65%, sau khi thêm phông dấu chồng 1,24% / 4,62% (bản demo); PP-OCRv5 0,73% / 0,80%. Chi tiết và lưu ý: `docs/research/ket-qua-giai-doan-3.md`.
+- Thêm dòng kiểu hoá đơn tự tạo và học từ PP-OCRv5 (bản B, chưa đưa vào app, demo hay Hugging Face): MC-OCR val 13,05% còn 10,06%, dòng sai số 24,9% còn 16,7%, scan 1,24% còn 0,93%, giả lập chụp 4,62% còn 2,61%. Chi tiết: `docs/research/ket-qua-hoa-don-va-thay.md`. Trọng số ở `data/phase4/kaggle/b.latest.pdparams`, ONNX ở `data/phase4/kaggle/res/b.latest.onnx`.
 - INT8 đã thử và loại (CER ảnh chụp tăng hơn gấp đôi, không nhanh hơn): `docs/research/ket-qua-nen-int8.md`.
 - Tín hiệu đọc 4 lần với bản tiny: xem 20% dòng bắt 55% (scan) và 37% (giả lập chụp), chưa đạt 60%. Ghép điểm tin cậy, âm tiết, đọc chéo không cải thiện rõ: `docs/research/ket-qua-tin-hieu-nghi-ngo.md`.
 - ONNX khớp Paddle, lệch tối đa 4e-5.
@@ -40,9 +41,12 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 - `make_lines.py` phải tạo tiến trình bằng `spawn`; `fork` sau khi dùng OpenCV bị treo.
 - Dừng train bằng `kill` để sót tiến trình đọc dữ liệu vẫn giữ bộ nhớ GPU.
 - Colab thu máy khoảng 13–23 phút sau lần gọi lệnh cuối từ máy nhà, kể cả khi trả phí và notebook đang bận. Lượt train dài nên nộp thành job Kaggle (tự chạy đến hết, không cần giữ kết nối).
+- Tải file lớn từ Hugging Face trên máy Kaggle hay đứt; `training/setup_colab.sh` tải nối tiếp, và nên dựng dữ liệu trên máy CPU trước rồi truyền cho job GPU (`DATA=<file tar>`), vì GPU có thể phải xếp hàng lâu.
+- Checkpoint `best_accuracy` có thể kém `latest`; so cả hai trên tập theo dõi.
 
 ## Pending
 
+- [ ] Đưa bản B vào demo, app và Hugging Face khi chủ dự án duyệt; train lại bản chính theo cùng cách.
 - [ ] Giảm lỗi trên ảnh chụp (cũng là cách chính để cờ nghi ngờ có ích trên ảnh chụp).
 - [ ] Tập test có bảng biểu và ảnh chụp thật.
 - [ ] Thử app và đo tốc độ trên điện thoại thật; app chưa có cắt/làm phẳng trang, lưu file, đọc thành tiếng.

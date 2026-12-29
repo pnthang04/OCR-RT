@@ -6,7 +6,9 @@ import pytest
 from fontTools.ttLib import TTFont
 from adapt_weights import base_letter, new_charset
 from make_lines import VIET, clean, degrade, number_line, text_line
+from receipt_lines import receipt_line, render_receipt
 from stacked_fonts import bounds, make_stacked
+from train_distill import class_map, reads_right, to_student
 
 
 def test_charset_drops_han_and_adds_every_vietnamese_letter():
@@ -54,3 +56,32 @@ def test_stacked_font_puts_tone_above_circumflex(tmp_path):
         low, high = bounds(glyphs, cmap[ord(base)]), bounds(glyphs, cmap[ord(toned)])
         assert high[3] - low[3] > 0.08 * em
         assert high[2] - low[2] < 0.03 * em
+
+
+def test_receipt_lines_use_known_characters_and_have_many_digits():
+    known = set(Path("web/models/dict.txt").read_text(encoding="utf-8").split("\n")) | {" "}
+    labels = [receipt_line(random.Random(i))[1] for i in range(5000)]
+    assert all(set(text) <= known for text in labels)
+    assert all(0 < len(text) <= 105 and "  " not in text for text in labels)
+    assert sum(any(c.isdigit() for c in text) for text in labels) > 3000
+
+
+def test_receipt_image_is_readable_size():
+    candidates = [Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"), Path("C:/Windows/Fonts/arial.ttf")]
+    font = next((p for p in candidates if p.exists()), None)
+    if font is None:
+        pytest.skip("cần phông DejaVu hoặc Arial")
+    for seed in range(30):
+        rng, np_rng = random.Random(seed), np.random.default_rng(seed)
+        image = render_receipt(receipt_line(rng)[0], str(font), rng, np_rng, "Tổng cộng: 10,000")
+        assert image.dtype == np.uint8 and image.ndim == 3 and min(image.shape[:2]) >= 16
+
+
+def test_teacher_classes_are_mapped_to_student_classes():
+    mapping = class_map(["a", "ế", "?"], ["ế", "x", "a"])  # trò: trống a ế ? cách; thầy: trống ế x a cách
+    assert mapping.tolist() == [0, 3, 1, -1, 4]
+    probs = np.array([[[0, 0, 0, 1, 0], [0, 0, 0, 1, 0], [1, 0, 0, 0, 0], [0, 0.6, 0.4, 0, 0], [0, 0, 0, 0, 1.0]]])
+    mapped = to_student(probs, mapping)
+    assert np.allclose(mapped.sum(-1), 1) and mapped[0, 3, 2] == 1
+    assert reads_right(mapped, np.array([[1, 2, 4, 0]]), [3]).tolist() == [True]
+    assert reads_right(mapped, np.array([[1, 1, 4, 0]]), [3]).tolist() == [False]

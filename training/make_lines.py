@@ -20,6 +20,7 @@ import pyarrow.parquet as pq
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFont
 from rapidfuzz import fuzz, process
+from receipt_lines import contrast, receipt_line, render_receipt
 
 VOWELS = "aăâeêioôơuưy"
 TONES = ["", "\u0300", "\u0301", "\u0303", "\u0309", "\u0323"]
@@ -36,10 +37,10 @@ def clean(text):
     return " ".join(text.split())
 
 
-def viet_fonts(folders):
+def viet_fonts(folders, keep=FONT_KEEP):
     fonts = []
     for path in sorted(p for d in folders for p in glob.glob(f"{d}/**/*.[to]tf", recursive=True)):
-        if not FONT_KEEP.search(os.path.basename(path)):
+        if not keep.search(os.path.basename(path)):
             continue
         try:
             cmap = TTFont(path, lazy=True).getBestCmap()
@@ -143,7 +144,7 @@ def render(text, font_path, rng, np_rng):
     size = rng.randint(28, 46)
     font = ImageFont.truetype(font_path, size)
     left, top, right, bottom = font.getbbox(text)
-    pad_x, pad_top, pad_bottom = rng.randint(1, size // 2), rng.randint(1, size // 3), rng.randint(1, size // 3)
+    pad_x, pad_top, pad_bottom = (rng.randint(1, size // 2), rng.randint(1, size // 3), rng.randint(1, size // 3))
     paper = np.array([rng.randint(200, 255)] * 3) - np_rng.integers(0, 25, 3)
     ink = np.array([rng.randint(0, 90)] * 3) + np_rng.integers(0, 30, 3)
     if rng.random() < 0.05:
@@ -157,9 +158,10 @@ def render(text, font_path, rng, np_rng):
     return degrade(np.array(canvas)[:, :, ::-1].copy(), rng, np_rng)
 
 
-def init(corpus, by_char, fonts, out, seed):
-    global CORPUS, BY_CHAR, FONTS, OUT, SEED
+def init(corpus, by_char, fonts, out, seed, receipt=0.0, receipt_fonts=()):
+    global CORPUS, BY_CHAR, FONTS, OUT, SEED, RECEIPT, RECEIPT_FONTS
     CORPUS, BY_CHAR, FONTS, OUT, SEED = corpus, by_char, fonts, out, seed
+    RECEIPT, RECEIPT_FONTS = receipt, list(receipt_fonts)
     cv2.setNumThreads(1)
 
 
@@ -173,11 +175,23 @@ def pick_font(rng):
 
 def make(index):
     rng, np_rng = random.Random(SEED + index), np.random.default_rng(SEED + index)
-    text = text_line(rng, CORPUS, BY_CHAR)
-    if not text:
-        return None
-    img = render(text, pick_font(rng), rng, np_rng)
-    name = f"syn/{index // 5000:03d}/{index:07d}.jpg"
+    if RECEIPT and rng.random() < RECEIPT:
+        drawn, text = receipt_line(rng)
+        font = rng.choice(RECEIPT_FONTS) if RECEIPT_FONTS and rng.random() < 0.65 else pick_font(rng)
+        for _ in range(6):  # vẽ lại nếu chữ chìm hẳn vào nền
+            img = degrade(render_receipt(drawn, font, rng, np_rng, receipt_line(rng)[0]), rng, np_rng)
+            if contrast(img) > 15:
+                break
+        else:
+            return None
+        folder = "receipt"
+    else:
+        text = text_line(rng, CORPUS, BY_CHAR)
+        if not text:
+            return None
+        img = render(text, pick_font(rng), rng, np_rng)
+        folder = "syn"
+    name = f"{folder}/{index // 5000:03d}/{index:07d}.jpg"
     cv2.imwrite(f"{OUT}/{name}", img, [cv2.IMWRITE_JPEG_QUALITY, rng.randint(30, 95)])
     return f"{name}\t{text}\t{img.shape[1]}\t{img.shape[0]}\n"
 
@@ -192,6 +206,8 @@ def main():
     parser.add_argument("--count", type=int, default=100000)
     parser.add_argument("--seed", type=int, default=0, help="Đổi để tạo loạt ảnh khác.")
     parser.add_argument("--fonts", nargs="*", default=[], help="Thư mục phông bổ sung.")
+    parser.add_argument("--receipt", type=float, default=0.0, help="Tỉ lệ dòng kiểu hoá đơn trong dữ liệu tạo.")
+    parser.add_argument("--receipt_fonts", nargs="*", default=[], help="Thư mục phông kiểu máy tính tiền.")
     parser.add_argument("--real_repeat", type=int, default=3)
     args = parser.parse_args()
     out = Path(args.out)
@@ -249,8 +265,11 @@ def main():
 
     fonts = viet_fonts(["/usr/share/fonts", *args.fonts])
     for part in range((args.count + 600) // 5000 + 1):
-        (out / f"syn/{part:03d}").mkdir(parents=True, exist_ok=True)
-    with mp.get_context("spawn").Pool(initializer=init, initargs=(corpus, by_char, fonts, str(out), args.seed)) as pool:
+        for folder in ("syn", "receipt"):
+            (out / f"{folder}/{part:03d}").mkdir(parents=True, exist_ok=True)
+    receipt_fonts = viet_fonts(args.receipt_fonts, re.compile(""))
+    setup = (corpus, by_char, fonts, str(out), args.seed, args.receipt, receipt_fonts)
+    with mp.get_context("spawn").Pool(initializer=init, initargs=setup) as pool:
         made = [r for r in pool.imap(make, range(args.count + 600), chunksize=200) if r]
     val += ["\t".join(r.split("\t")[:2]) + "\n" for r in made[:600]]
     train += made[600:]
@@ -266,6 +285,8 @@ def main():
         json.dumps(
             {
                 "font": len(fonts),
+                "font hoá đơn": len(receipt_fonts),
+                "dòng hoá đơn": sum(r.startswith("receipt/") for r in made),
                 "câu nguồn": len(corpus),
                 "chữ có từ mẫu": len(by_char),
                 "scan train": len(train_rows),
