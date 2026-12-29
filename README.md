@@ -1,12 +1,12 @@
 <div align="center">
 <img src="docs/images/icon.svg" width="72" alt="">
 
-# OCR-RT
+# ViLiteOCR
 
 **Chụp giấy tờ tiếng Việt, đọc ra chữ ngay trên máy, không cần mạng.**<br>
 Model đọc chữ chỉ 2,5 MB, khoảng 8 ms mỗi dòng, tô vàng chỗ có thể đọc sai để bạn xem lại.
 
-[![CI](https://github.com/pnthang04/OCR-RT/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/pnthang04/OCR-RT/actions/workflows/android.yml)
+[![CI](https://github.com/pnthang04/ViLiteOCR/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/pnthang04/ViLiteOCR/actions/workflows/android.yml)
 ![PaddlePaddle](https://img.shields.io/badge/PaddlePaddle-0062b0?logo=paddlepaddle&logoColor=white)
 ![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-005ced?logo=onnx&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3776ab?logo=python&logoColor=white)
@@ -21,9 +21,9 @@ Model đọc chữ chỉ 2,5 MB, khoảng 8 ms mỗi dòng, tô vàng chỗ có 
 ![CER ảnh hoá đơn thật: 13%](https://img.shields.io/badge/CER%20ho%C3%A1%20%C4%91%C6%A1n%20ch%E1%BB%A5p%20th%E1%BA%ADt-13%25-d97706)
 ![Quyền Internet: không](https://img.shields.io/badge/Quy%E1%BB%81n%20Internet-kh%C3%B4ng-0f5c4d)
 
-[**Xem demo**](https://pnthang04.github.io/OCR-RT/) · [Tải app Android](https://github.com/pnthang04/OCR-RT/releases/tag/v0.2) · [Model trên Hugging Face](https://huggingface.co/thangkt/ocr-rt-checkpoints) · [Kế hoạch](docs/KE_HOACH.md)
+[**Xem demo**](https://pnthang04.github.io/ViLiteOCR/) · [Tải app Android](https://github.com/pnthang04/ViLiteOCR/releases/tag/v0.2) · [Model trên Hugging Face](https://huggingface.co/thangkt/ocr-rt-checkpoints) · [Kế hoạch](docs/KE_HOACH.md)
 
-<a href="https://pnthang04.github.io/OCR-RT/"><img src="docs/images/demo.jpg" width="860" alt="Bên trái là ảnh giấy tờ với khung từng dòng, bên phải là chữ đọc được, dòng nghi sai được tô vàng"></a>
+<a href="https://pnthang04.github.io/ViLiteOCR/"><img src="docs/images/demo.jpg" width="860" alt="Bên trái là ảnh giấy tờ với khung từng dòng, bên phải là chữ đọc được, dòng nghi sai được tô vàng"></a>
 </div>
 
 > [!NOTE]
