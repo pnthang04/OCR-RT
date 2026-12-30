@@ -37,15 +37,35 @@ Dấu cộng nghĩa là tắt đi thì điểm tăng.
 - Tỉ lệ từ đọc được trên bản số, app so với quy trình: đoạn văn 92% và 84%, tiêu đề 96% và 87%, chữ trong bảng 85% và 33%.
 - App đọc mọi dòng tìm được nên không bị mất chữ kiểu này.
 
-## Bộ gọn đề xuất
+## Bộ gọn và năm cách chia vùng
 
-Doc Ori, UVDoc, DocLayout-S, Tiny Det, model đọc chữ của dự án và SLANet_plus: khoảng **53 MB** thay cho 1,9 GB. Table Cls cũng bỏ được vì bảng có kẻ hay không kẻ đều dùng chung SLANet_plus. **Bộ gọn này chưa được chạy**; mới tắt từng phần một, chưa tắt cùng lúc.
+Bộ gọn gồm Doc Ori, UVDoc, model chia vùng, Tiny Det, model đọc chữ của dự án và SLANet_plus. Tắt công thức, con dấu, biểu đồ, xoay dòng và Cell Det. Chạy hết 160 trang, không lỗi trang nào.
+
+**Cứu dòng** (`benchmarks/rescue_lines.py`) là bước thêm vào, chỉ dùng luật nên không tăng dung lượng: dòng đã đọc được mà nằm ngoài mọi vùng, hoặc nằm trong một "ảnh" ôm từ nửa số chữ của trang, được gom thành đoạn và chèn lại đúng thứ tự.
+
+| Chia vùng | Cả bộ | Tổng, chưa cứu dòng | Tổng, có cứu dòng | Hơn app [khoảng 95%] | Chữ | Bảng | Bảng tìm được |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| ViLiteOCR hiện tại | 4,2 MB | 44,3 | | | 54,6 | 0 | 0/80 |
+| PP-DocLayout-S | 56 MB | 53,0 | 64,0 | +19,8 [13,8; 26,5] | 75,2 | 28,2 | 32/80 |
+| PP-DocLayout-S, ngưỡng 0,3 | 56 MB | 53,2 | 62,4 | +18,1 [11,6; 25,1] | 71,6 | 31,1 | 44/80 |
+| PP-DocLayout-M | 74 MB | 56,6 | 66,0 | +21,8 [16,0; 28,4] | 75,5 | 37,9 | 43/80 |
+| PP-DocLayout-L | 180 MB | 56,5 | 65,9 | +21,6 [15,3; 28,9] | 74,8 | 38,7 | 47/80 |
+| **PP-DocLayout_plus-L** | 180 MB | 69,9 | **72,2** | +27,9 [22,2; 33,6] | 81,0 | 45,7 | 57/80 |
+
+Cột chữ và bảng là điểm sau khi cứu dòng. Cứu dòng chỉ lấy lại chữ, không dựng lại bảng, nên điểm bảng không đổi.
+
+## Lần vết 12 ảnh khó
+
+- Doc Ori xoay đúng cả 12 ảnh. UVDoc làm phẳng tốt, đôi khi cắt mất mép giấy.
+- Hỏng nặng nhất là chia vùng: chữ đọc đúng nhưng nằm ngoài vùng thì bị bỏ. Một báo cáo tài chính đọc đúng 92% số từ, sau khi ghép còn 1%.
+- PaddleX 3.8 chỉ chèn dấu cách cuối dòng khi dòng kết thúc bằng chữ a–z, nên `Cụ thể` và `màu sắc` ở hai dòng thành `Cụ thểmàu sắc`. `benchmarks/pipeline_run.py` đã vá. F1 theo từ tăng 1,4 đến 1,7 điểm; điểm MDPBench không đổi vì bộ chấm bỏ dấu cách.
+- Thời gian CPU trung vị mỗi ảnh: UVDoc 3,0 giây, tìm dòng 2,3, SLANet_plus 0,5, chia vùng bản S 0,4, đọc chữ 0,4, Doc Ori 0,05.
 
 ## Lưu ý
 
 - 160 trang chỉ đến từ 40 tài liệu, nên khoảng sai số rộng.
-- Các lựa chọn trên rút ra từ chính 160 trang này. Trước khi công bố điểm của bộ gọn cần kiểm lại trên dữ liệu khác.
+- Các lựa chọn trên rút ra từ chính 160 trang này, nên cần kiểm lại trên dữ liệu khác. Bỏ 11 tài liệu đã xem khi viết luật cứu dòng (còn 116 trang), mức hơn app gần như giữ nguyên: bản S +18,1 [10,8; 25,9], bản M +20,2 [13,5; 27,5], plus-L +26,3 [19,5; 33,1].
 - Không dùng PP-DocBlockLayout (bước gom khối) của PP-StructureV3 gốc.
 - Thời gian đo trên GPU T4, riêng model đọc chữ chạy CPU. Trên CPU, bản thử 4 trang mất khoảng 17 giây mỗi trang.
 
-Chạy lại: `benchmarks/pipeline_run.py`, `benchmarks/pipeline_score.py`.
+Chạy lại: `benchmarks/pipeline_run.py`, `benchmarks/rescue_lines.py`, `benchmarks/pipeline_score.py`.

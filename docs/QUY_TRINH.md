@@ -7,8 +7,8 @@ Cập nhật 30/12/2026. File này có 3 phần: app **đang chạy** thế nào
 | Đầu vào | một ảnh | một ảnh |
 | Đầu ra | chữ, tiêu đề đoán bằng luật, dòng nghi sai tô vàng | thêm bảng, thứ tự cột, ảnh xoay, công thức, con dấu, biểu đồ |
 | Số model | 2 | 12 loại, 13 file |
-| Dung lượng | 4,2 MB | khoảng 1,9 GB, chưa làm nhẹ |
-| Điểm MDPBench tiếng Việt (công thức tính 0) | 44,3 | 49,9 |
+| Dung lượng | 4,2 MB | đủ 12 model khoảng 1,9 GB; bộ gọn 56 đến 180 MB |
+| Điểm MDPBench tiếng Việt (công thức tính 0) | 44,3 | đủ 12 model 49,9; bộ gọn 64,0 đến 72,2 |
 | Tình trạng | đã phát hành (0.3) | chưa vào app |
 
 ## 1. App đang chạy
@@ -89,9 +89,15 @@ Trừ model đọc chữ, tất cả là model có sẵn của Baidu (PaddleOCR)
 | Bỏ | Cell Det, Textline Ori, Table Cls | tắt hai model đầu điểm không giảm; Table Cls thừa vì mọi bảng dùng chung SLANet_plus |
 | Tạm bỏ | FormulaNet-S | tắt đi điểm tăng 2,3 vì chữ thường hay bị nhận nhầm thành công thức; đổi lại không đọc được công thức |
 | Chưa kết luận | Seal Det, Chart2Table | bộ ảnh không có con dấu tìm được, không chấm biểu đồ |
-| Cần thay | DocLayout-S | chỉ tìm ra 32 trong 80 bảng và làm mất chữ |
+| Cần thay | DocLayout-S | chỉ tìm ra 32 trong 80 bảng và làm mất chữ; PP-DocLayout_plus-L tìm ra 57 nhưng nặng 129 MB |
 
-Bộ gọn còn khoảng 53 MB, chưa được chạy.
+**Bộ gọn** bỏ các model ở hàng "Bỏ", "Tạm bỏ" và "Chưa kết luận", rồi thêm bước **cứu dòng**: dòng đã đọc được mà bước chia vùng làm rơi thì chèn lại đúng chỗ, không tốn thêm model.
+
+| Bộ gọn | Dung lượng | Điểm |
+|---|---:|---:|
+| Nhẹ: chia vùng PP-DocLayout-S | 56 MB | 64,0 |
+| Vừa: PP-DocLayout-M | 74 MB | 66,0 |
+| Điểm cao: PP-DocLayout_plus-L | 180 MB | 72,2 |
 
 ## 3. Model đọc chữ được làm ra thế nào
 

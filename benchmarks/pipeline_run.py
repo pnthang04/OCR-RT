@@ -1,5 +1,7 @@
 # ruff: noqa: E402, E731, E741
-# Chạy trên Kaggle: pipeline_run.py <cấu hình,cấu hình>. chạy PP-StructureV3 với model đọc chữ ViLiteOCR, theo từng cấu hình bật/tắt
+# Chạy trên Kaggle: pipeline_run.py <cấu hình,cấu hình>. PP-StructureV3 với model đọc chữ ViLiteOCR, bật/tắt từng phần.
+# Biến môi trường: BO_CUC là tên model chia vùng (mặc định PP-DocLayout-S), NGUONG là ngưỡng, CO_GPU=1 khi có GPU.
+# Tên bắt đầu bằng "gon" là bộ gọn: tắt công thức, con dấu, xoay dòng và model tìm ô.
 import json
 import os
 import re
@@ -49,9 +51,26 @@ def process(self, batch_data, return_word_box=False):
 
 
 C.process = process
+
+# Vá lỗi nối dòng: chữ có dấu, chữ số và dấu câu cuối dòng cũng phải có dấu cách
+import paddlex.inference.pipelines.layout_parsing.layout_objects as LO
+
+LO.is_english_letter = lambda c: len(c) == 1 and c.isalpha() and ord(c) < 0x2000
+_nd = LO.TextLine.format_line
+
+
+def noi(self, *a, **k):
+    s = _nd(self, *a, **k)
+    goc = "".join(str(x.text) for x in self.spans).rstrip()
+    return s + " " if s and not s[-1].isspace() and not (goc.endswith("-") and goc[-2:-1].isalpha()) else s
+
+
+LO.TextLine.format_line = noi
+print("da va noi dong", flush=True)
 chart = any(n == "co_bieu_do" for n in names)
 P = PPStructureV3(
-    layout_detection_model_name="PP-DocLayout-S",
+    layout_detection_model_name=os.environ.get("BO_CUC", "PP-DocLayout-S"),
+    **({"layout_threshold": float(os.environ["NGUONG"])} if os.environ.get("NGUONG") else {}),
     text_detection_model_name="PP-OCRv6_tiny_det",
     text_recognition_model_name="PP-OCRv6_tiny_rec",
     doc_orientation_classify_model_name="PP-LCNet_x1_0_doc_ori",
@@ -95,7 +114,15 @@ A = dict(
     use_e2e_wireless_table_rec_model=False,
     text_rec_score_thresh=0.0,
 )
+GON = dict(
+    use_formula_recognition=False,
+    use_textline_orientation=False,
+    use_seal_recognition=False,
+    use_e2e_wired_table_rec_model=True,
+    use_e2e_wireless_table_rec_model=True,
+)
 V = {
+    **{n: GON for n in names if n.startswith("gon")},
     "du": {},
     "co_bieu_do": dict(use_chart_recognition=True),
     "bo_xoay_trang": dict(use_doc_orientation_classify=False),
@@ -107,6 +134,7 @@ V = {
     "bo_con_dau": dict(use_seal_recognition=False),
 }
 L = json.load(open("full_items.json"))
+ct = {}
 for n in names:
     out = {}
     t0 = time.time()
@@ -122,6 +150,26 @@ for n in names:
                     m = r.markdown
                 x = m["markdown_texts"]
                 md.append(x if isinstance(x, str) else "\n\n".join(x))
+                try:
+                    q = r["overall_ocr_res"]
+                    ct[k] = dict(
+                        chu=list(q["rec_texts"]),
+                        khung=np.asarray(q["rec_boxes"]).tolist(),
+                        vung=[
+                            [
+                                str(getattr(b, "label", "")),
+                                [float(z) for z in getattr(b, "bbox", [])],
+                                str(getattr(b, "content", "")),
+                            ]
+                            for b in r.get("parsing_res_list") or []
+                        ],
+                        bo_cuc=[
+                            [z["label"], round(float(z["score"]), 3), [float(c) for c in z["coordinate"]]]
+                            for z in r["layout_det_res"]["boxes"]
+                        ],
+                    )
+                except Exception as e:
+                    ct[k] = dict(loi=repr(e)[:200])
                 for b in r.get("parsing_res_list") or []:
                     z = getattr(b, "label", None) or (b.get("block_label") if isinstance(b, dict) else None)
                     lab[z] = lab.get(z, 0) + 1
@@ -134,6 +182,15 @@ for n in names:
         if i % 40 == 0:
             print(n, i + 1, "/", len(L), "%.0fs" % (time.time() - t0), flush=True)
     json.dump(out, open(W + n + ".json", "w"), ensure_ascii=False)
+    os.makedirs(W + "../chi_tiet", exist_ok=True)
+    json.dump(ct, open(W + "../chi_tiet/" + n + ".json", "w"), ensure_ascii=False)
+    print(
+        "CHITIET",
+        n,
+        sum("loi" in v for v in ct.values()),
+        [v["loi"] for v in ct.values() if "loi" in v][:1],
+        flush=True,
+    )
     print(
         "XONG",
         n,

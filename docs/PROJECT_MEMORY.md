@@ -32,7 +32,7 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 - Thêm dòng kiểu hoá đơn tự tạo và học từ PP-OCRv5 (bản B, dùng trong demo và app từ 0.3): MC-OCR val 13,05% còn 10,06%, dòng sai số 24,9% còn 16,7%, scan 1,24% còn 0,93%, giả lập chụp 4,62% còn 2,61%. Chi tiết: `docs/research/ket-qua-hoa-don-va-thay.md`. Trọng số ở `data/phase4/kaggle/b.latest.pdparams`, ONNX ở `data/phase4/kaggle/res/b.latest.onnx`.
 - Đầu-cuối trên 231 ảnh hoá đơn gốc (chỉ 1.300 dòng có nhãn; so với đoạn khớp nhất nên không so được với CER dòng cắt sẵn): app 0.3 tìm thấy 99,5% dòng, CER 8,27%; trọn bộ PP-OCRv5 99,8%, 7,67%. Theo thước đo chuẩn (IoU 0,5, sót tính sai hết): 90,8% và 17,54%, PP-OCRv5 92,0% và 16,93%; khi công bố phải ghi cả hai cách. Bước tìm dòng không phải chỗ yếu trên hoá đơn. Chi tiết: `docs/research/ket-qua-ca-tam-anh.md`. Kết quả từng ảnh ở `data/phase5/`; `val.*` chỉ để chấm, muốn chỉnh thì dùng `dev.*` (200 ảnh phần train).
 - So với 13 model trên ảnh nguyên trang (F1 theo từ, MDPBench / CC-OCR): ViLiteOCR 61,0 / 54,0; PP-OCRv5 65,6 / 65,1; VieSVTR 68,5 / 64,4; PaddleOCR-VL 1.8 87,2 / 66,6; Tesseract 48,3 / 18,9. Các số MDPBench cũ (56,4) thiếu chữ trong bảng ở đáp án, không dùng nữa. Chi tiết: `docs/research/ket-qua-so-sanh-rong.md`.
-- Quy trình 12 model trên MDPBench tiếng Việt (công thức tính 0): 49,9 so với app 44,3, chưa chắc hơn. UVDoc cần nhất (tắt −16,5); Cell Det và FormulaNet-S tắt đi không giảm điểm; DocLayout-S là chỗ yếu (32/80 bảng, mất chữ). Bộ gọn khoảng 53 MB chưa chạy. Chi tiết: `docs/research/ket-qua-quy-trinh-12-model.md`.
+- Quy trình đầy đủ trên MDPBench tiếng Việt (160 trang, công thức tính 0; app 44,3): đủ 12 model 49,9. Bộ gọn có cứu dòng: 64,0 với PP-DocLayout-S (56 MB), 66,0 với bản M (74 MB), 72,2 với PP-DocLayout_plus-L (180 MB). Chia vùng là chỗ quyết định; UVDoc cần nhất trong phần còn lại (tắt −16,5). Cứu dòng ở `benchmarks/rescue_lines.py`, chỉ là luật. Chưa đưa vào app, chưa kiểm trên bộ khác. Chi tiết: `docs/research/ket-qua-quy-trinh-12-model.md`.
 - INT8 đã thử và loại (CER ảnh chụp tăng hơn gấp đôi, không nhanh hơn): `docs/research/ket-qua-nen-int8.md`.
 - Tín hiệu đọc 4 lần với bản tiny: xem 20% dòng bắt 55% (scan) và 37% (giả lập chụp), chưa đạt 60%. Bản B bắt 52% / 28% (bản demo cũ 44% / 22%), tô vàng 38,5% / 72,5% số dòng. Ghép điểm tin cậy, âm tiết, đọc chéo không cải thiện rõ: `docs/research/ket-qua-tin-hieu-nghi-ngo.md`.
 - ONNX khớp Paddle, lệch tối đa 4e-5.
@@ -40,6 +40,7 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 
 ## Pitfalls
 
+- PaddleX 3.8 nối dòng làm mất dấu cách sau chữ có dấu; dùng bản vá trong `benchmarks/pipeline_run.py`. Điểm MDPBench không thấy lỗi này vì bộ chấm bỏ dấu cách, nên phải xem thêm F1 theo từ.
 - Phông miễn phí đặt dấu thanh lệch bên dấu mũ, khác Times/Arial (chồng thẳng). Dữ liệu tạo phải có phông từ `training/stacked_fonts.py`, nếu không model nhầm `ề/ễ`, `ố/ỗ`.
 - PaddleOCR gộp mọi dòng về 40 bước đọc khi train; phải chạy `training/patch_paddleocr.sh`.
 - Paddle 3.3 sinh `linear_v2` mà paddle2onnx không hỗ trợ; dùng `export/export_model.py`.
@@ -51,6 +52,7 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 
 ## Pending
 
+- [ ] Quy trình đầy đủ: kiểm bộ gọn trên benchmark khác, chấm công thức bằng CDM, rồi xét dạy model chia vùng nhỏ học theo PP-DocLayout_plus-L (cần người dùng duyệt train).
 - [ ] Train lại bản chính theo cách của bản B (chưa được duyệt).
 - [ ] Giảm lỗi trên ảnh chụp (cũng là cách chính để cờ nghi ngờ có ích trên ảnh chụp).
 - [ ] Tập test giấy tờ chụp thật ngoài hoá đơn, có bảng biểu, có nhãn cho mọi dòng.

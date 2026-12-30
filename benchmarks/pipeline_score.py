@@ -1,5 +1,5 @@
 # ruff: noqa: E402, E731, E741
-"""Điểm MDPBench và mức chênh khi tắt từng model. Cách dùng: pipeline_score.py <thư mục có full/ và mdp/>. Công thức tính 0."""
+"""Điểm MDPBench và mức chênh khi tắt từng model. Cách dùng: pipeline_score.py <thư mục có full/ và mdp/> [tên cấu hình, cách nhau dấu phẩy]. Công thức tính 0."""
 
 import json
 import os
@@ -59,17 +59,22 @@ def load(d, n):
 
 
 V = {"ViLiteOCR": load(B + "mdp/", "ViLiteOCR"), "PP-OCRv5": load(B + "mdp/", "PP-OCRv5")}
-for n in (
-    "du",
-    "co_bieu_do",
-    "bo_tim_o",
-    "bo_bang",
-    "bo_chinh_cong",
-    "bo_xoay_trang",
-    "bo_xoay_dong",
-    "bo_cong_thuc",
-    "bo_con_dau",
-):
+NAMES = (
+    sys.argv[2].split(",")
+    if len(sys.argv) > 2
+    else [
+        "du",
+        "co_bieu_do",
+        "bo_tim_o",
+        "bo_bang",
+        "bo_chinh_cong",
+        "bo_xoay_trang",
+        "bo_xoay_dong",
+        "bo_cong_thuc",
+        "bo_con_dau",
+    ]
+)
+for n in NAMES:
     V[n] = load(F + "mdp/", n)
 m = lambda r, k, s: float(np.nanmean([r[i][k] for i in s]))
 
@@ -96,7 +101,7 @@ print(
     sum(c["table"] > 0 for c in cat.values()),
 )
 v0 = V["ViLiteOCR"][0]
-du = (V["du"] or V["bo_con_dau"])[0]
+du = (V.get("du") or V.get("bo_con_dau") or V[NAMES[0]])[0]
 for n, x in V.items():
     if not x:
         continue
@@ -126,15 +131,15 @@ for n, x in V.items():
 D = {
     n: json.load(open(F + f"full/{n}.json", encoding="utf-8"))
     for n in V
-    if n in ("du", "co_bieu_do") or n.startswith("bo_")
+    if n in NAMES and os.path.exists(F + f"full/{n}.json")
 }
 for n, o in D.items():
     print(
         n.ljust(14),
-        "giay/trang TV %.2f" % np.median([v["s"] for v in o.values()]),
+        "giay/trang TV %.2f" % np.median([v.get("s", np.nan) for v in o.values()]),
         "bang xuat",
         sum(v["md"].count("<table") for v in o.values()),
         "giong du",
-        sum(o[k]["md"] == D["du"][k]["md"] for k in o),
+        sum(o[k]["md"] == D[NAMES[0]][k]["md"] for k in o),
     )
 print("bang dap an", sum(c["table"] for c in cat.values()))
