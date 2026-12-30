@@ -30,6 +30,7 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 - Các model có sẵn và tín hiệu nghi ngờ: `docs/research/ket-qua-giai-doan-1.md`.
 - 400 dòng test, CER scan / giả lập chụp: tiny tiếng Việt 0,54% / 1,78%; bản chỉ dữ liệu tạo 3,95% / 5,65%, sau khi thêm phông dấu chồng 1,24% / 4,62% (bản demo trước 0.3); PP-OCRv5 0,73% / 0,80%. Chi tiết và lưu ý: `docs/research/ket-qua-giai-doan-3.md`.
 - Thêm dòng kiểu hoá đơn tự tạo và học từ PP-OCRv5 (bản B, dùng trong demo và app từ 0.3): MC-OCR val 13,05% còn 10,06%, dòng sai số 24,9% còn 16,7%, scan 1,24% còn 0,93%, giả lập chụp 4,62% còn 2,61%. Chi tiết: `docs/research/ket-qua-hoa-don-va-thay.md`. Trọng số ở `data/phase4/kaggle/b.latest.pdparams`, ONNX ở `data/phase4/kaggle/res/b.latest.onnx`.
+- Đầu-cuối trên 231 ảnh hoá đơn gốc (chỉ 1.300 dòng có nhãn; so với đoạn khớp nhất nên không so được với CER dòng cắt sẵn): app 0.3 tìm thấy 99,5% dòng, CER 8,27%; trọn bộ PP-OCRv5 99,8%, 7,67%. Bước tìm dòng không phải chỗ yếu trên hoá đơn. Chi tiết: `docs/research/ket-qua-ca-tam-anh.md`. Kết quả từng ảnh ở `data/phase5/`; `val.*` chỉ để chấm, muốn chỉnh thì dùng `dev.*` (200 ảnh phần train).
 - INT8 đã thử và loại (CER ảnh chụp tăng hơn gấp đôi, không nhanh hơn): `docs/research/ket-qua-nen-int8.md`.
 - Tín hiệu đọc 4 lần với bản tiny: xem 20% dòng bắt 55% (scan) và 37% (giả lập chụp), chưa đạt 60%. Bản B bắt 52% / 28% (bản demo cũ 44% / 22%), tô vàng 38,5% / 72,5% số dòng. Ghép điểm tin cậy, âm tiết, đọc chéo không cải thiện rõ: `docs/research/ket-qua-tin-hieu-nghi-ngo.md`.
 - ONNX khớp Paddle, lệch tối đa 4e-5.
@@ -50,5 +51,5 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 
 - [ ] Train lại bản chính theo cách của bản B (chưa được duyệt).
 - [ ] Giảm lỗi trên ảnh chụp (cũng là cách chính để cờ nghi ngờ có ích trên ảnh chụp).
-- [ ] Tập test có bảng biểu và ảnh chụp thật.
+- [ ] Tập test giấy tờ chụp thật ngoài hoá đơn, có bảng biểu, có nhãn cho mọi dòng.
 - [ ] Thử app và đo tốc độ trên điện thoại thật; app chưa có cắt/làm phẳng trang, lưu file, đọc thành tiếng.

@@ -58,6 +58,18 @@ Tỉ lệ sai ký tự (CER), càng thấp càng tốt:
 - **Ảnh hoá đơn thật:** bản demo và app còn kém PP-OCRv5 khoảng 0,6 điểm, dù nhỏ hơn 3 lần. Vẫn sai khoảng 1 trong 10 ký tự nên đây là điểm cần cải thiện nhất. Số này tính trên dòng cắt sẵn, không phải thước đo chính thức của cuộc thi.
 - **Bản demo và app** chỉ học từ dữ liệu tự tạo, vì bộ scan không ghi giấy phép. Từ bản 0.3, nó học thêm dòng kiểu hoá đơn và học theo PP-OCRv5; bản chính chưa được train lại theo cách này.
 
+**Cả tấm ảnh, từ đầu đến cuối**
+
+Bảng trên chấm từng dòng cắt sẵn. Khi đưa nguyên 231 ảnh hoá đơn thật của MC-OCR 2021 vào đúng mã của app, để máy tự tìm dòng rồi đọc:
+
+| Hệ thống | Dung lượng | Tìm thấy dòng | Sai ký tự | Dòng có số bị sai số |
+|---|---:|---:|---:|---:|
+| **ViLiteOCR (app và demo)** | **4,2 MB** | 99,5% | 8,27% | **13,8%** |
+| PP-OCRv5 mobile, cả hai bước | 12,8 MB | 99,8% | **7,67%** | 15,0% |
+| PP-OCRv6 tiny, bản gốc | 6,1 MB | 99,5% | 15,89% | 15,9% |
+
+Chỉ chấm được 1.300 dòng có nhãn (tên cửa hàng, địa chỉ, thời gian, tổng tiền). Cách so ở đây không phạt chữ in cùng hàng mà nhãn không khoanh, nên không so trực tiếp với bảng trên ([cách chấm](docs/research/ket-qua-ca-tam-anh.md)).
+
 Chi tiết: [kết quả giai đoạn 3](docs/research/ket-qua-giai-doan-3.md) · [MC-OCR 2021](docs/research/ket-qua-mc-ocr.md) · [hoá đơn và học từ PP-OCRv5](docs/research/ket-qua-hoa-don-va-thay.md).
 
 ### Phát hiện dòng đọc sai
@@ -135,6 +147,8 @@ flowchart LR
 - [x] Sửa lỗi nhầm dấu chồng (`ề/ễ`, `ố/ỗ`)
 - [x] Chấm trên bộ công khai MC-OCR 2021
 - [x] Thêm dữ liệu kiểu hoá đơn, học từ PP-OCRv5
+- [x] Chấm từ đầu đến cuối trên ảnh hoá đơn nguyên tấm
+- [ ] Chấm cả trang trên giấy tờ khác hoá đơn
 - [ ] Đọc ảnh chụp tốt hơn ← *đang ở đây*
 - [x] Thử nén INT8: loại vì sai nhiều hơn gấp đôi trên ảnh chụp mà không nhanh hơn ([chi tiết](docs/research/ket-qua-nen-int8.md))
 - [ ] Hoàn thiện phần cảnh báo chỗ nghi sai

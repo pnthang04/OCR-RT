@@ -20,6 +20,13 @@ Chấm trên ảnh hoá đơn thật của MC-OCR 2021 (tải và giải nén c�
 python mcocr.py <thư mục ảnh dòng> text_recognition_val_data.txt ten=model.onnx:vi_dict.txt
 ```
 
+Chấm cả hai bước, tìm dòng rồi đọc chữ, trên ảnh nguyên tấm bằng đúng mã của trang demo (cần Node và `onnxruntime-node`; chép `web/ocr.js` thành `ocr.mjs`):
+
+```bash
+node page_read.mjs cau_hinh.json 0 1        # định dạng cấu hình ghi ở đầu file; 0 1 là phần 0 trong 1 phần
+python page_score.py ket_qua.0.json
+```
+
 Chấm một model mới trên cùng 400 dòng (CER, tốc độ, khả năng tự phát hiện dòng sai):
 
 ```bash
