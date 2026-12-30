@@ -62,13 +62,13 @@ Tỉ lệ sai ký tự (CER), càng thấp càng tốt:
 
 Bảng trên chấm từng dòng cắt sẵn. Khi đưa nguyên 231 ảnh hoá đơn thật của MC-OCR 2021 vào đúng mã của app, để máy tự tìm dòng rồi đọc:
 
-| Hệ thống | Dung lượng | Tìm thấy dòng | Sai ký tự | Dòng có số bị sai số |
-|---|---:|---:|---:|---:|
-| **ViLiteOCR (app và demo)** | **4,2 MB** | 99,5% | 8,27% | **13,8%** |
-| PP-OCRv5 mobile, cả hai bước | 12,8 MB | 99,8% | **7,67%** | 15,0% |
-| PP-OCRv6 tiny, bản gốc | 6,1 MB | 99,5% | 15,89% | 15,9% |
+| Hệ thống | Dung lượng | Recall tìm dòng, IoU 0,5 | CER chuẩn | Recall nới lỏng | CER nới lỏng |
+|---|---:|---:|---:|---:|---:|
+| **ViLiteOCR (app và demo)** | **4,2 MB** | 90,8% | 17,54% | 99,5% | 8,27% |
+| PP-OCRv5 mobile, cả hai bước | 12,8 MB | **92,0%** | **16,93%** | **99,8%** | **7,67%** |
+| PP-OCRv6 tiny, bản gốc | 6,1 MB | 90,8% | 24,77% | 99,5% | 15,89% |
 
-Chỉ chấm được 1.300 dòng có nhãn (tên cửa hàng, địa chỉ, thời gian, tổng tiền). Cách so ở đây không phạt chữ in cùng hàng mà nhãn không khoanh, nên không so trực tiếp với bảng trên ([cách chấm](docs/research/ket-qua-ca-tam-anh.md)).
+Chỉ chấm được 1.300 dòng có nhãn (tên cửa hàng, địa chỉ, thời gian, tổng tiền). "Chuẩn" phạt cả khi khung máy ngắn hoặc dài hơn vùng người khoanh; "nới lỏng" là cách so của dự án, chỉ cần khung phủ nửa dòng và không phạt chữ in cùng hàng mà nhãn không khoanh. Đừng so hai cột này với bảng trên ([cách chấm](docs/research/ket-qua-ca-tam-anh.md)).
 
 Chi tiết: [kết quả giai đoạn 3](docs/research/ket-qua-giai-doan-3.md) · [MC-OCR 2021](docs/research/ket-qua-mc-ocr.md) · [hoá đơn và học từ PP-OCRv5](docs/research/ket-qua-hoa-don-va-thay.md).
 

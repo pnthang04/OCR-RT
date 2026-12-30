@@ -4,6 +4,7 @@ Cách dùng: python page_score.py <kết quả của page_read.mjs ...>
 Chỉ chấm những dòng có nhãn. Với mỗi dòng, ghép chữ của các khung máy tìm được nằm chồng lên dòng đó.
 Khung máy tìm có thể dài hơn vùng được khoanh, nên nhãn được so với đoạn khớp nhất trong chữ ghép ("CER"),
 và không phạt phần chữ thừa ở hai đầu. "CER_chat" phạt cả phần thừa.
+"Chuẩn" là cách chấm quen dùng: ghép một khung với một dòng khi IoU từ 0,5, dòng không ghép được tính là sai hết.
 """
 
 import json
@@ -53,6 +54,37 @@ def match(points, boxes):
         if common > 0.5 * min(area, box["w"] * box["h"]):
             mine.append(box)
     return float((target & union).sum() / max(1, target.sum())), mine
+
+
+def overlap(points, box):
+    a, b = cv2.convexHull(np.float32(points)), cv2.convexHull(np.float32(corners(box)))
+    common = cv2.intersectConvexConvex(a, b)[0]
+    return common / max(1e-9, cv2.contourArea(a) + cv2.contourArea(b) - common)
+
+
+def pair(lines, boxes):
+    """Ghép một dòng với một khung, IoU lớn ghép trước, bỏ cặp dưới 0,5."""
+    found, used = {}, set()
+    pairs = [(overlap(line["points"], box), i, j) for i, line in enumerate(lines) for j, box in enumerate(boxes)]
+    for value, i, j in sorted(pairs, reverse=True):
+        if value >= 0.5 and i not in found and j not in used:
+            found[i] = boxes[j]
+            used.add(j)
+    return found
+
+
+def standard(rows):
+    """`rows`: (nhãn, chữ của khung ghép được hoặc None)."""
+    size = sum(len(label) for label, _ in rows)
+    words = sum(len(label.split()) for label, _ in rows)
+    return {
+        "recall_IoU_0.5": round(100 * float(np.mean([text is not None for _, text in rows])), 1),
+        "tim_va_doc_dung_ca_dong": round(100 * float(np.mean([label == text for label, text in rows])), 1),
+        "CER": round(100 * sum(Levenshtein.distance(label, text or "") for label, text in rows) / size, 2),
+        "WER": round(
+            100 * sum(Levenshtein.distance(label.split(), (text or "").split()) for label, text in rows) / words, 1
+        ),
+    }
 
 
 def summary(rows, groups):
@@ -108,6 +140,14 @@ def report(title, pages):
                 for label, (cover, mine) in zip(labels, matched)
             ]
             out[f"tìm dòng {finder} + {reader}"] = summary(rows, groups)
+        paired = [pair(page["lines"], page["found"][finder]["boxes"]) for page in pages]
+        for reader in lines[0][1]["texts"]:
+            rows = [
+                (norm(nfc(line["text"])), norm(nfc(found[i]["texts"][reader])) if i in found else None)
+                for page, found in zip(pages, paired)
+                for i, line in enumerate(page["lines"])
+            ]
+            out[f"chuẩn, {finder} + {reader}"] = standard(rows)
         times = [page["found"][finder]["ms"] for page in pages]
         print(
             finder,
