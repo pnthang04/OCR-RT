@@ -139,7 +139,7 @@ App và trang demo chỉ có **2 model**, tổng cộng 4,2 MB:
 | Tìm dòng chữ | PP-OCRv6 tiny det | 1,7 MB | của Baidu, giữ nguyên |
 | Đọc từng dòng | PP-OCRv6 tiny rec | 2,5 MB | **train lại cho tiếng Việt** trong dự án này |
 
-Bước đọc lại để tìm chỗ nghi sai dùng chính model đọc chữ, không thêm model nào.
+Bước đọc lại để tìm chỗ nghi sai dùng chính model đọc chữ, không thêm model nào. Giải thích từng bước: [docs/QUY_TRINH.md](docs/QUY_TRINH.md).
 
 ### Đang thử: đọc cả bố cục và bảng
 
