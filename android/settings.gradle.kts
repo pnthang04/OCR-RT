@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "OCR-RT"
+rootProject.name = "ViLiteOCR"
 include(":app")

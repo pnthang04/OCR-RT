@@ -263,7 +263,7 @@ class MainActivity : ComponentActivity() {
     private fun currentLines() = fields.map { (index, field) -> TextLine(boxes[index], field.text.toString(), inks.getOrElse(index) { 0.0 }) }
 
     private fun copy(text: String) {
-        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("OCR-RT", text))
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("ViLiteOCR", text))
         Toast.makeText(this, "Đã sao chép", Toast.LENGTH_SHORT).show()
     }
 

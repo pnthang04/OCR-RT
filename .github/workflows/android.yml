@@ -34,12 +34,12 @@ jobs:
           "$tool/aapt2" dump permissions "$apk" | tee permissions.txt
           if grep -E "INTERNET|NETWORK|CAMERA|STORAGE" permissions.txt; then exit 1; fi
           "$tool/apksigner" verify "$apk"
-          mkdir -p out && cp "$apk" out/ocr-rt-arm64.apk
-          echo "::notice title=APK::$(stat -c %s out/ocr-rt-arm64.apk) bytes"
+          mkdir -p out && cp "$apk" out/vi-lite-ocr-arm64.apk
+          echo "::notice title=APK::$(stat -c %s out/vi-lite-ocr-arm64.apk) bytes"
       - uses: actions/upload-artifact@v4
         with:
-          name: ocr-rt-apk
-          path: out/ocr-rt-arm64.apk
+          name: vi-lite-ocr-apk
+          path: out/vi-lite-ocr-arm64.apk
 
   emulator:
     runs-on: ubuntu-24.04
@@ -73,13 +73,13 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
-          name: ocr-rt-apk
+          name: vi-lite-ocr-apk
       - name: Publish the APK
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          file="ocr-rt-${TAG#v}.apk"
-          mv ocr-rt-arm64.apk "$file"
+          file="ViLiteOCR-${TAG#v}.apk"
+          mv vi-lite-ocr-arm64.apk "$file"
           { cat android/RELEASE_NOTES.md; printf '\nSHA-256: `%s`\n' "$(sha256sum "$file" | cut -d' ' -f1)"; } > notes.md
-          gh release create "$TAG" "$file" --verify-tag --prerelease --title "OCR-RT ${TAG#v}" --notes-file notes.md
+          gh release create "$TAG" "$file" --verify-tag --prerelease --title "ViLiteOCR ${TAG#v}" --notes-file notes.md

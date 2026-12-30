@@ -1,4 +1,6 @@
-# OCR-RT Project Memory
+# ViLiteOCR Project Memory
+
+Tên cũ là OCR-RT; repo GitHub nay là `pnthang04/ViLiteOCR`. Mã gói Android `io.github.pnthang04.ocrrt` và repo Hugging Face `ocr-rt-checkpoints` giữ tên cũ.
 
 Last verified: 2026-12-30
 
@@ -13,23 +15,23 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 - Dự phòng theo thứ tự: PP-OCRv6 small, PP-OCRv5 mobile tiếng Việt (mốc so sánh, CER 0,73%).
 - Dữ liệu train: 150.000 dòng tạo từ Wikipedia, 9.033 dòng scan thật kèm bản làm xấu, mỗi bản lặp 3 lần; tổng 204.198 dòng. Loại 1.368 dòng scan gần trùng tập test. Val 1.200 dòng (600 scan, 600 tạo).
 - Tập test: 400 dòng đầu của tập test `ademax/ocr_scan_vi_01`, nhãn đã soát (44 dòng được sửa). Giấy phép bộ dữ liệu không ghi rõ.
-- Benchmark ngoài: 1.300 dòng val của MC-OCR 2021 (ảnh hoá đơn chụp thật), CER bản chính 13,71%, bản demo 13,05%, PP-OCRv5 9,49%, tiny gốc 17,91%. Bản tiny tiếng Việt đọc số kém cả bản gốc (`docs/research/ket-qua-mc-ocr.md`). Không dùng phần val này để train hay chọn model.
+- Benchmark ngoài: 1.300 dòng val của MC-OCR 2021 (ảnh hoá đơn chụp thật), CER bản chính 13,71%, bản demo 10,06% (trước 0.3: 13,05%), PP-OCRv5 9,49%, tiny gốc 17,91%. Bản chính và bản demo trước 0.3 đọc số kém cả bản gốc (`docs/research/ket-qua-mc-ocr.md`). Không dùng phần val này để train hay chọn model.
 - Ưu tiên văn bản thường; bảng biểu chỉ đo khả năng đọc chữ và số trong ô, chưa dựng lại hàng cột.
 
 - Demo web (`web/`): chạy ONNX Runtime Web một luồng trong Web Worker, ảnh không rời máy. Bản công khai chỉ dùng model train bằng dữ liệu tự tạo, vì `ocr_scan_vi_01` không ghi giấy phép.
 - Markdown (`toMarkdown` trong `web/ocr.js`) suy ra bằng luật từ vị trí dòng, cỡ chữ, cách đánh số và nét đậm (`inkDensity`: lượng mực mỗi điểm ảnh chiều dài, đậm khi hơn 1,18 lần trung vị trang; đo bề dày nét thì hỏng trên ảnh mờ). Cùng luật đó hiện tiêu đề trên màn hình (`headingLevels`). Trên 18 trang tự dựng, mỗi trang một bản nét và một bản giả lập chụp, nhận đúng 60/60 tiêu đề ở cả hai, nhưng luật đã được chỉnh khi nhìn các trang này; chưa đo trên giấy tờ thật. Chưa dựng bảng.
-- App Android (`android/`): Kotlin, phần tính toán chép đúng `web/ocr.js`, sửa một bên phải sửa cả hai và test của chúng. Hiện chữ sau một lượt đọc, rồi mới đọc lại để gắn cờ. GitHub Actions build APK và chạy app trên máy ảo ở chế độ máy bay; model lấy từ `gh-pages`. Đẩy tag `v*` thì CI đăng APK lên GitHub Releases (mới nhất `v0.2`, bản thử); nhớ tăng `versionCode`/`versionName` và sửa `android/RELEASE_NOTES.md` trước.
+- App Android (`android/`): Kotlin, phần tính toán chép đúng `web/ocr.js`, sửa một bên phải sửa cả hai và test của chúng. Hiện chữ sau một lượt đọc, rồi mới đọc lại để gắn cờ. GitHub Actions build APK và chạy app trên máy ảo ở chế độ máy bay; model lấy từ `gh-pages`. Đẩy tag `v*` thì CI đăng APK lên GitHub Releases (mới nhất `v0.3`, bản thử); nhớ tăng `versionCode`/`versionName` và sửa `android/RELEASE_NOTES.md` trước.
 - Trang demo nằm ở nhánh `gh-pages` (kèm hai file ONNX, được người dùng duyệt); `main` không chứa trọng số.
-- Checkpoint và ONNX nằm ở `thangkt/ocr-rt-checkpoints` trên Hugging Face, chủ dự án đã chọn để công khai. App và trang demo vẫn chỉ dùng bản `tiny_vi_syn`.
+- Checkpoint và ONNX nằm ở `thangkt/ocr-rt-checkpoints` trên Hugging Face, chủ dự án đã chọn để công khai. App và trang demo dùng bản B (`phase4/vi_lite_ocr.onnx`), chỉ học dữ liệu tự tạo.
 - Chủ dự án muốn đầu ra giữ định dạng gốc, có tiêu đề, do mô hình nhận ra. Thử ngày 29/12/2026 trên 18 trang tự dựng (bản nét / giả lập chụp, 60 tiêu đề mỗi loại): PP-DocLayout-S (4,9 MB) nhận 43 / 41, PP-DocLayout-M (22,7 MB) nhận 54 / 50, mỗi loại nhầm 6 và đều là quốc hiệu, tiêu ngữ. Luật hiện tại 60 / 60 nhưng đã được chỉnh trên chính các trang này. Bản S tìm thấy bảng trong cả 4 ảnh có bảng. Chưa đưa vào app; đề xuất là kết hợp bản S với luật, cần khoảng 20 ảnh giấy tờ thật để chấm.
 
 ## Verified results
 
 - Các model có sẵn và tín hiệu nghi ngờ: `docs/research/ket-qua-giai-doan-1.md`.
-- 400 dòng test, CER scan / giả lập chụp: tiny tiếng Việt 0,54% / 1,78%; bản chỉ dữ liệu tạo 3,95% / 5,65%, sau khi thêm phông dấu chồng 1,24% / 4,62% (bản demo); PP-OCRv5 0,73% / 0,80%. Chi tiết và lưu ý: `docs/research/ket-qua-giai-doan-3.md`.
-- Thêm dòng kiểu hoá đơn tự tạo và học từ PP-OCRv5 (bản B, chưa đưa vào app, demo hay Hugging Face): MC-OCR val 13,05% còn 10,06%, dòng sai số 24,9% còn 16,7%, scan 1,24% còn 0,93%, giả lập chụp 4,62% còn 2,61%. Chi tiết: `docs/research/ket-qua-hoa-don-va-thay.md`. Trọng số ở `data/phase4/kaggle/b.latest.pdparams`, ONNX ở `data/phase4/kaggle/res/b.latest.onnx`.
+- 400 dòng test, CER scan / giả lập chụp: tiny tiếng Việt 0,54% / 1,78%; bản chỉ dữ liệu tạo 3,95% / 5,65%, sau khi thêm phông dấu chồng 1,24% / 4,62% (bản demo trước 0.3); PP-OCRv5 0,73% / 0,80%. Chi tiết và lưu ý: `docs/research/ket-qua-giai-doan-3.md`.
+- Thêm dòng kiểu hoá đơn tự tạo và học từ PP-OCRv5 (bản B, dùng trong demo và app từ 0.3): MC-OCR val 13,05% còn 10,06%, dòng sai số 24,9% còn 16,7%, scan 1,24% còn 0,93%, giả lập chụp 4,62% còn 2,61%. Chi tiết: `docs/research/ket-qua-hoa-don-va-thay.md`. Trọng số ở `data/phase4/kaggle/b.latest.pdparams`, ONNX ở `data/phase4/kaggle/res/b.latest.onnx`.
 - INT8 đã thử và loại (CER ảnh chụp tăng hơn gấp đôi, không nhanh hơn): `docs/research/ket-qua-nen-int8.md`.
-- Tín hiệu đọc 4 lần với bản tiny: xem 20% dòng bắt 55% (scan) và 37% (giả lập chụp), chưa đạt 60%. Ghép điểm tin cậy, âm tiết, đọc chéo không cải thiện rõ: `docs/research/ket-qua-tin-hieu-nghi-ngo.md`.
+- Tín hiệu đọc 4 lần với bản tiny: xem 20% dòng bắt 55% (scan) và 37% (giả lập chụp), chưa đạt 60%. Bản B bắt 52% / 28% (bản demo cũ 44% / 22%), tô vàng 38,5% / 72,5% số dòng. Ghép điểm tin cậy, âm tiết, đọc chéo không cải thiện rõ: `docs/research/ket-qua-tin-hieu-nghi-ngo.md`.
 - ONNX khớp Paddle, lệch tối đa 4e-5.
 - Train trên T4: khoảng 8 GB bộ nhớ, 24 phút mỗi vòng, batch 64.
 
@@ -46,7 +48,7 @@ Hướng cũ (Vintern đọc cả trang) đã dừng; số đo ở `legacy/vinte
 
 ## Pending
 
-- [ ] Đưa bản B vào demo, app và Hugging Face khi chủ dự án duyệt; train lại bản chính theo cùng cách.
+- [ ] Train lại bản chính theo cách của bản B (chưa được duyệt).
 - [ ] Giảm lỗi trên ảnh chụp (cũng là cách chính để cờ nghi ngờ có ích trên ảnh chụp).
 - [ ] Tập test có bảng biểu và ảnh chụp thật.
 - [ ] Thử app và đo tốc độ trên điện thoại thật; app chưa có cắt/làm phẳng trang, lưu file, đọc thành tiếng.

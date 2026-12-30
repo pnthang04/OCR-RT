@@ -18,10 +18,10 @@ Model đọc chữ chỉ 2,5 MB, khoảng 8 ms mỗi dòng, tô vàng chỗ có 
 
 ![Model: 2,5 MB](https://img.shields.io/badge/Model-2%2C5%20MB-2563eb)
 ![CER bản scan: 0,54%](https://img.shields.io/badge/CER%20b%E1%BA%A3n%20scan-0%2C54%25-2ea44f)
-![CER ảnh hoá đơn thật: 13%](https://img.shields.io/badge/CER%20ho%C3%A1%20%C4%91%C6%A1n%20ch%E1%BB%A5p%20th%E1%BA%ADt-13%25-d97706)
+![CER ảnh hoá đơn thật: 10%](https://img.shields.io/badge/CER%20ho%C3%A1%20%C4%91%C6%A1n%20ch%E1%BB%A5p%20th%E1%BA%ADt-10%25-d97706)
 ![Quyền Internet: không](https://img.shields.io/badge/Quy%E1%BB%81n%20Internet-kh%C3%B4ng-0f5c4d)
 
-[**Xem demo**](https://pnthang04.github.io/ViLiteOCR/) · [Tải app Android](https://github.com/pnthang04/ViLiteOCR/releases/tag/v0.2) · [Model trên Hugging Face](https://huggingface.co/thangkt/ocr-rt-checkpoints) · [Kế hoạch](docs/KE_HOACH.md)
+[**Xem demo**](https://pnthang04.github.io/ViLiteOCR/) · [Tải app Android](https://github.com/pnthang04/ViLiteOCR/releases/tag/v0.3) · [Model trên Hugging Face](https://huggingface.co/thangkt/ocr-rt-checkpoints) · [Kế hoạch](docs/KE_HOACH.md)
 
 <a href="https://pnthang04.github.io/ViLiteOCR/"><img src="docs/images/demo.jpg" width="860" alt="Bên trái là ảnh giấy tờ với khung từng dòng, bên phải là chữ đọc được, dòng nghi sai được tô vàng"></a>
 </div>
@@ -38,7 +38,7 @@ Tỉ lệ sai ký tự (CER), càng thấp càng tốt:
 | Model | Phần đọc chữ | Scan hành chính | Giả lập ảnh chụp | **MC-OCR 2021**, ảnh hoá đơn thật | Tốc độ mỗi dòng* |
 |---|---:|---:|---:|---:|---:|
 | **Dự án này, bản chính** | **2,5 MB** | **0,54%** | 1,78% | 13,71% | **8 ms** |
-| **Dự án này, bản demo và app** | **2,5 MB** | 1,24% | 4,62% | 13,05% | **8 ms** |
+| **Dự án này, bản demo và app** | **2,5 MB** | 0,93% | 2,61% | 10,06% | **8 ms** |
 | PP-OCRv5 mobile tiếng Việt | 8 MB | 0,73% | **0,80%** | **9,49%** | 64 ms |
 | PP-OCRv6 tiny, bản gốc | 4,4 MB | 15,98% | 18,02% | 17,91% | 10 ms |
 | PP-OCRv6 medium tiếng Việt** | 62 MB | 2,09% | 36,90% | – | – |
@@ -54,11 +54,11 @@ Tỉ lệ sai ký tự (CER), càng thấp càng tốt:
 | Giả lập ảnh chụp | Cùng 400 dòng, làm nghiêng và mờ bằng máy | Như trên |
 | MC-OCR 2021 | Cả 1.300 dòng val cắt từ ảnh hoá đơn chụp bằng điện thoại ([bản trên Kaggle](https://www.kaggle.com/datasets/domixi1989/vietnamese-receipts-mc-ocr-2021)) | Giữ nguyên, có một số nhãn sai |
 
-- **Bản scan:** sai ít hơn PP-OCRv5 và nhanh hơn khoảng 7 lần. Bản chính có học khoảng 9.000 dòng cùng nguồn với tập test (đã loại dòng gần trùng), nên lợi thế này chưa chắc giữ được ở giấy tờ khác.
-- **Ảnh hoá đơn thật:** tốt hơn bản gốc nhưng vẫn kém PP-OCRv5. Đây là điểm cần cải thiện nhất. Số này tính trên dòng cắt sẵn, không phải thước đo chính thức của cuộc thi.
-- **Bản demo và app** chỉ học từ dữ liệu tự tạo, vì bộ scan không ghi giấy phép.
+- **Bản scan:** bản chính sai ít hơn PP-OCRv5 và nhanh hơn khoảng 7 lần. Bản này có học khoảng 9.000 dòng cùng nguồn với tập test (đã loại dòng gần trùng), nên lợi thế này chưa chắc giữ được ở giấy tờ khác.
+- **Ảnh hoá đơn thật:** bản demo và app còn kém PP-OCRv5 khoảng 0,6 điểm, dù nhỏ hơn 3 lần. Vẫn sai khoảng 1 trong 10 ký tự nên đây là điểm cần cải thiện nhất. Số này tính trên dòng cắt sẵn, không phải thước đo chính thức của cuộc thi.
+- **Bản demo và app** chỉ học từ dữ liệu tự tạo, vì bộ scan không ghi giấy phép. Từ bản 0.3, nó học thêm dòng kiểu hoá đơn và học theo PP-OCRv5; bản chính chưa được train lại theo cách này.
 
-Chi tiết: [kết quả giai đoạn 3](docs/research/ket-qua-giai-doan-3.md) · [MC-OCR 2021](docs/research/ket-qua-mc-ocr.md).
+Chi tiết: [kết quả giai đoạn 3](docs/research/ket-qua-giai-doan-3.md) · [MC-OCR 2021](docs/research/ket-qua-mc-ocr.md) · [hoá đơn và học từ PP-OCRv5](docs/research/ket-qua-hoa-don-va-thay.md).
 
 ### Phát hiện dòng đọc sai
 
@@ -67,10 +67,11 @@ Tỉ lệ dòng sai tìm được khi người dùng chỉ xem lại 20% số d�
 | Cách chọn dòng | Bản scan | Giả lập ảnh chụp |
 |---|---:|---:|
 | Chọn ngẫu nhiên | ~20% | ~20% |
-| Đọc lại 4 lần, model của dự án | 55% | 37% |
+| Đọc lại 4 lần, bản chính | 55% | 37% |
+| Đọc lại 4 lần, bản demo và app | 52% | 28% |
 | Đọc lại 4 lần, PP-OCRv5 | 71% | 54% |
 
-Với model của dự án, cách này chưa đạt mục tiêu 60%. Ghép thêm điểm tin cậy và luật âm tiết tiếng Việt cũng không cải thiện rõ ([chi tiết](docs/research/ket-qua-tin-hieu-nghi-ngo.md)).
+Với model của dự án, cách này chưa đạt mục tiêu 60%. Trên ảnh giả lập chụp, bản demo và app có lỗi ở 64% số dòng, nên xem 20% số dòng thì tối đa cũng chỉ bắt được 31%. Ghép thêm điểm tin cậy và luật âm tiết tiếng Việt cũng không cải thiện rõ ([chi tiết](docs/research/ket-qua-tin-hieu-nghi-ngo.md)).
 
 <sub>Không tính lỗi dấu câu cuối dòng.</sub>
 
@@ -114,7 +115,8 @@ flowchart LR
 1. **Dạy tiếng Việt:** bỏ 6.174 chữ Hán, thêm 92 chữ còn thiếu. Model đọc chữ giảm từ 4,4 MB còn 2,5 MB.
 2. **Tạo dữ liệu:** 150.000 ảnh dòng chữ giả lập bản scan và ảnh chụp, cộng khoảng 9.000 dòng scan thật. Dòng gần giống tập test đều bị loại.
 3. **Sửa phông chữ:** tự tạo phông có dấu chồng như Times và Arial để train ([vì sao](#điều-đáng-kể-nhất)).
-4. **Phát hiện chỗ nghi sai:** đọc mỗi dòng 4 lần trên ảnh biến đổi nhẹ. Các lần đọc lệch nhau là dấu hiệu nên xem lại.
+4. **Dòng hoá đơn và model thầy** (bản demo và app): 260.000 dòng tự tạo, gần nửa là kiểu hoá đơn, học theo cách đọc của PP-OCRv5. Lỗi trên hoá đơn thật giảm từ 13,05% xuống 10,06% ([chi tiết](docs/research/ket-qua-hoa-don-va-thay.md)).
+5. **Phát hiện chỗ nghi sai:** đọc mỗi dòng 4 lần trên ảnh biến đổi nhẹ. Các lần đọc lệch nhau là dấu hiệu nên xem lại.
 
 ## Trên màn hình điện thoại
 
@@ -132,6 +134,7 @@ flowchart LR
 - [x] Trang demo trên GitHub Pages
 - [x] Sửa lỗi nhầm dấu chồng (`ề/ễ`, `ố/ỗ`)
 - [x] Chấm trên bộ công khai MC-OCR 2021
+- [x] Thêm dữ liệu kiểu hoá đơn, học từ PP-OCRv5
 - [ ] Đọc ảnh chụp tốt hơn ← *đang ở đây*
 - [x] Thử nén INT8: loại vì sai nhiều hơn gấp đôi trên ảnh chụp mà không nhanh hơn ([chi tiết](docs/research/ket-qua-nen-int8.md))
 - [ ] Hoàn thiện phần cảnh báo chỗ nghi sai
@@ -182,15 +185,15 @@ legacy/       hướng cũ: Vintern đọc cả trang và API Tesseract
 
 ## Hạn chế
 
-- Còn sai nhiều trên ảnh hoá đơn chụp thật (khoảng 13% ký tự). Chưa dựng lại bảng, chưa hỗ trợ chữ viết tay.
+- Còn sai nhiều trên ảnh hoá đơn chụp thật (khoảng 10% ký tự). Chưa dựng lại bảng, chưa hỗ trợ chữ viết tay.
 - Nhãn của tập scan do AI soát bằng mắt, chưa có người kiểm tra lại.
 - Mỗi bản mới train một lần.
 
 ## Nguồn sử dụng
 
 - **Model gốc và công cụ train:** [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), Apache 2.0.
-- **Dòng scan thật:** [ocr_scan_vi_01](https://huggingface.co/datasets/ademax/ocr_scan_vi_01). Bộ này không ghi giấy phép; model chính có học từ đó, nên cần làm rõ trước khi dùng thương mại. Bản `tiny_vi_syn` không học từ bộ này.
+- **Dòng scan thật:** [ocr_scan_vi_01](https://huggingface.co/datasets/ademax/ocr_scan_vi_01). Bộ này không ghi giấy phép; model chính có học từ đó, nên cần làm rõ trước khi dùng thương mại. Bản demo và app không học từ bộ này.
 - **Văn bản để tạo ảnh:** [Wikipedia tiếng Việt](https://huggingface.co/datasets/wikimedia/wikipedia), CC BY-SA.
-- **Model so sánh:** [PP-OCRv5 tiếng Việt](https://huggingface.co/dekthedev/PP-OCRv5-mobile-rec-vi-synth-RK3588), [PP-OCRv6 medium tiếng Việt](https://huggingface.co/tieubaoca/pp-ocrv6-medium-rec-vietnamese), [Tesseract](https://github.com/tesseract-ocr/tesseract).
+- **Model thầy và so sánh:** [PP-OCRv5 tiếng Việt](https://huggingface.co/dekthedev/PP-OCRv5-mobile-rec-vi-synth-RK3588), Apache 2.0, [PP-OCRv6 medium tiếng Việt](https://huggingface.co/tieubaoca/pp-ocrv6-medium-rec-vietnamese), [Tesseract](https://github.com/tesseract-ocr/tesseract).
 
 Repo không chứa dữ liệu train; trọng số model nằm trên [Hugging Face](https://huggingface.co/thangkt/ocr-rt-checkpoints).

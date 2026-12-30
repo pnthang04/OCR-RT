@@ -25,8 +25,8 @@ android {
         applicationId = "io.github.pnthang04.ocrrt"
         minSdk = 28
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 3
+        versionName = "0.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Máy ảo trong CI cần x86_64; bản cho điện thoại chỉ cần arm64.
         ndk { abiFilters += (findProperty("abi") as String? ?: "arm64-v8a").split(",") }

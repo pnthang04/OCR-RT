@@ -39,4 +39,15 @@ Chênh lệch theo cặp, khoảng 95% (bootstrap theo dòng, đơn vị điểm
 - Bản chính (có dòng scan thật trong dữ liệu train) vẫn tốt nhất trên bản scan (0,54%) nhưng chưa được train lại theo cách này.
 - Checkpoint có điểm cao nhất trong lúc train lại kém trọng số cuối ở cả ba bộ theo dõi, nên nên so cả hai.
 
+## Cảnh báo chỗ nghi sai
+
+Đọc lại 4 lần, trên cùng 400 dòng, xem lại 20% số dòng đáng ngờ nhất:
+
+| Model | Scan: bắt được dòng sai | Giả lập chụp | Số dòng bị tô vàng (scan / giả lập chụp) |
+|---|---:|---:|---:|
+| Bản demo cũ | 44% [38–50] | 22% [21–24] | 53,8% / 76,8% |
+| Bản B | 52% [45–59] | 28% [25–30] | 38,5% / 72,5% |
+
+Bản B được dùng trong trang demo và app từ bản 0.3. Vẫn chưa đạt mục tiêu 60%, và trên ảnh chụp còn tô vàng quá nhiều dòng.
+
 Chấm lại: `benchmarks/mcocr.py`, `benchmarks/score_finetuned.py`.
