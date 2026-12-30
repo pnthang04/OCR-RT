@@ -8,7 +8,8 @@ Cập nhật 30/12/2026. File này có 3 phần: app **đang chạy** thế nào
 | Đầu ra | chữ, tiêu đề đoán bằng luật, dòng nghi sai tô vàng | thêm bảng, thứ tự cột, ảnh xoay, công thức, con dấu, biểu đồ |
 | Số model | 2 | 12 loại, 13 file |
 | Dung lượng | 4,2 MB | khoảng 1,9 GB, chưa làm nhẹ |
-| Tình trạng | đã phát hành (0.3) | chưa có điểm, chưa vào app |
+| Điểm MDPBench tiếng Việt (công thức tính 0) | 44,3 | 49,9 |
+| Tình trạng | đã phát hành (0.3) | chưa vào app |
 
 ## 1. App đang chạy
 
@@ -80,7 +81,17 @@ Trừ model đọc chữ, tất cả là model có sẵn của Baidu (PaddleOCR)
 3. Model giúp nhiều mà nặng thì thay bằng model nhỏ, train riêng cho giấy tờ tiếng Việt.
 4. Đo lại điểm, dung lượng và tốc độ rồi mới đưa vào app.
 
-Mốc phải vượt là 44,3 điểm của app hiện tại (điểm MDPBench, công thức tính 0).
+**Kết quả lần chạy đầu** (30/12/2026, [chi tiết](research/ket-qua-quy-trinh-12-model.md)):
+
+| Nên làm gì | Model | Vì sao |
+|---|---|---|
+| Giữ | UVDoc, Doc Ori, SLANet_plus | tắt UVDoc tụt 16,5 điểm; Doc Ori giúp ảnh bị xoay; SLANet_plus dựng bảng |
+| Bỏ | Cell Det, Textline Ori, Table Cls | tắt hai model đầu điểm không giảm; Table Cls thừa vì mọi bảng dùng chung SLANet_plus |
+| Tạm bỏ | FormulaNet-S | tắt đi điểm tăng 2,3 vì chữ thường hay bị nhận nhầm thành công thức; đổi lại không đọc được công thức |
+| Chưa kết luận | Seal Det, Chart2Table | bộ ảnh không có con dấu tìm được, không chấm biểu đồ |
+| Cần thay | DocLayout-S | chỉ tìm ra 32 trong 80 bảng và làm mất chữ |
+
+Bộ gọn còn khoảng 53 MB, chưa được chạy.
 
 ## 3. Model đọc chữ được làm ra thế nào
 

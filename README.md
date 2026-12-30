@@ -72,6 +72,12 @@ Chỉ chấm được 1.300 dòng có nhãn (tên cửa hàng, địa chỉ, th�
 
 Chi tiết: [kết quả giai đoạn 3](docs/research/ket-qua-giai-doan-3.md) · [MC-OCR 2021](docs/research/ket-qua-mc-ocr.md) · [hoá đơn và học từ PP-OCRv5](docs/research/ket-qua-hoa-don-va-thay.md).
 
+### So với 13 model khác
+
+![ViLiteOCR nhỏ nhất và hơn 6 trong 10 model chạy trên CPU](docs/images/so-sanh-dung-luong.png)
+
+Chấm trên ảnh nguyên trang từ các bộ công khai, mọi model dùng chung một cách chấm. PP-OCRv5 và VieSVTR vẫn đọc tốt hơn nhưng lớn gấp 3 và 8 lần. [Bảng đầy đủ, tốc độ và ảnh so sánh](docs/research/ket-qua-so-sanh-rong.md).
+
 ### Phát hiện dòng đọc sai
 
 Tỉ lệ dòng sai tìm được khi người dùng chỉ xem lại 20% số dòng đáng ngờ nhất:
@@ -143,7 +149,7 @@ Bước đọc lại để tìm chỗ nghi sai dùng chính model đọc chữ, 
 
 ### Đang thử: đọc cả bố cục và bảng
 
-> Phần này **chưa có trong app** và chưa có điểm. Dự án chạy thử đủ các model bên dưới, rồi tắt từng model để biết model nào đáng giữ và cần làm nhẹ.
+> Phần này **chưa có trong app**. Chạy đủ các model bên dưới được 49,9 điểm trên MDPBench tiếng Việt, app hiện tại được 44,3 (công thức tính 0), chênh lệch còn trong sai số. Tắt model tìm ô và model công thức thì điểm không giảm, nên có thể rút từ 1,9 GB xuống khoảng 53 MB; bộ gọn này chưa được chạy. [Chi tiết](docs/research/ket-qua-quy-trinh-12-model.md).
 
 ```mermaid
 flowchart TD
