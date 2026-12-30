@@ -21,7 +21,7 @@ Model đọc chữ chỉ 2,5 MB, khoảng 8 ms mỗi dòng, tô vàng chỗ có 
 ![CER ảnh hoá đơn thật: 10%](https://img.shields.io/badge/CER%20ho%C3%A1%20%C4%91%C6%A1n%20ch%E1%BB%A5p%20th%E1%BA%ADt-10%25-d97706)
 ![Quyền Internet: không](https://img.shields.io/badge/Quy%E1%BB%81n%20Internet-kh%C3%B4ng-0f5c4d)
 
-[**Xem demo**](https://pnthang04.github.io/ViLiteOCR/) · [Tải app Android](https://github.com/pnthang04/ViLiteOCR/releases/tag/v0.3) · [Model trên Hugging Face](https://huggingface.co/thangkt/ocr-rt-checkpoints) · [Kế hoạch](docs/KE_HOACH.md)
+[**Xem demo**](https://pnthang04.github.io/ViLiteOCR/) · [Demo trên Hugging Face](https://huggingface.co/spaces/thangkt/ViLiteOCR) · [Tải app Android](https://github.com/pnthang04/ViLiteOCR/releases/tag/v0.3) · [Model trên Hugging Face](https://huggingface.co/thangkt/ocr-rt-checkpoints) · [Kế hoạch](docs/KE_HOACH.md)
 
 <a href="https://pnthang04.github.io/ViLiteOCR/"><img src="docs/images/demo.jpg" width="860" alt="Bên trái là ảnh giấy tờ với khung từng dòng, bên phải là chữ đọc được, dòng nghi sai được tô vàng"></a>
 </div>
