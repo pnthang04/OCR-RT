@@ -130,6 +130,52 @@ flowchart LR
 4. **Dòng hoá đơn và model thầy** (bản demo và app): 260.000 dòng tự tạo, gần nửa là kiểu hoá đơn, học theo cách đọc của PP-OCRv5. Lỗi trên hoá đơn thật giảm từ 13,05% xuống 10,06% ([chi tiết](docs/research/ket-qua-hoa-don-va-thay.md)).
 5. **Phát hiện chỗ nghi sai:** đọc mỗi dòng 4 lần trên ảnh biến đổi nhẹ. Các lần đọc lệch nhau là dấu hiệu nên xem lại.
 
+### Model đang dùng
+
+App và trang demo chỉ có **2 model**, tổng cộng 4,2 MB:
+
+| Bước | Model | Dung lượng | Nguồn |
+|---|---|---:|---|
+| Tìm dòng chữ | PP-OCRv6 tiny det | 1,7 MB | của Baidu, giữ nguyên |
+| Đọc từng dòng | PP-OCRv6 tiny rec | 2,5 MB | **train lại cho tiếng Việt** trong dự án này |
+
+Bước đọc lại để tìm chỗ nghi sai dùng chính model đọc chữ, không thêm model nào.
+
+### Đang thử: đọc cả bố cục và bảng
+
+> Phần này **chưa có trong app** và chưa có điểm. Dự án chạy thử đủ các model bên dưới, rồi tắt từng model để biết model nào đáng giữ và cần làm nhẹ.
+
+```mermaid
+flowchart TD
+    A[Ảnh giấy tờ] --> B[Xoay thẳng trang]
+    B --> C[Làm phẳng giấy cong]
+    C --> D[Chia vùng]
+    D -- Chữ, tiêu đề --> E[Tìm dòng, xoay dòng]
+    E --> F[Đọc chữ<br/>model của dự án]
+    D -- Bảng --> G[Tìm ô, dựng hàng cột]
+    G --> F
+    D -- Con dấu --> H[Tìm chữ trên dấu]
+    H --> F
+    D -- Công thức --> I[Đọc công thức]
+    D -- Biểu đồ --> J[Đọc biểu đồ]
+    F --> K[Markdown có tiêu đề và bảng]
+    I --> K
+    J --> K
+```
+
+| Việc | Model của Baidu | Dung lượng |
+|---|---|---:|
+| Xoay thẳng trang | PP-LCNet_x1_0_doc_ori | 7 MB |
+| Làm phẳng giấy cong | UVDoc | 30,3 MB |
+| Chia vùng | PP-DocLayout-S | 4,8 MB |
+| Xoay dòng chữ | PP-LCNet_x0_25_textline_ori | 1 MB |
+| Phân loại bảng có kẻ, không kẻ | PP-LCNet_x1_0_table_cls | 6,6 MB |
+| Dựng hàng, cột | SLANet_plus | 6,9 MB |
+| Tìm ô trong bảng | RT-DETR-L table_cell_det, 2 bản | 124 MB mỗi bản |
+| Đọc công thức | PP-FormulaNet-S | 224 MB |
+| Đọc biểu đồ | PP-Chart2Table | 1.400 MB |
+| Tìm chữ trên con dấu | PP-OCRv4_mobile_seal_det | 4,7 MB |
+
 ## Trên màn hình điện thoại
 
 <div align="center">
@@ -149,9 +195,10 @@ flowchart LR
 - [x] Thêm dữ liệu kiểu hoá đơn, học từ PP-OCRv5
 - [x] Chấm từ đầu đến cuối trên ảnh hoá đơn nguyên tấm
 - [ ] Chấm cả trang trên giấy tờ khác hoá đơn
-- [ ] Đọc ảnh chụp tốt hơn ← *đang ở đây*
+- [ ] Đọc ảnh chụp tốt hơn
 - [x] Thử nén INT8: loại vì sai nhiều hơn gấp đôi trên ảnh chụp mà không nhanh hơn ([chi tiết](docs/research/ket-qua-nen-int8.md))
 - [ ] Hoàn thiện phần cảnh báo chỗ nghi sai
+- [ ] Đọc bố cục, bảng và ảnh bị xoay ← *đang thử*
 - [x] App Android bản đầu, chạy offline trên máy ảo
 - [ ] Thử và đo tốc độ trên điện thoại thật
 
