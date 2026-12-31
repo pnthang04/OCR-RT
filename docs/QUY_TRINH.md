@@ -1,14 +1,14 @@
 # Quy trình từ đầu đến cuối
 
-Cập nhật 30/12/2026. File này có 3 phần: app **đang chạy** thế nào, quy trình đầy đủ **đang thử** gồm gì, và model tiếng Việt được **làm ra** ra sao.
+Cập nhật 31/12/2026. File này có 3 phần: app **đang chạy** (ViLiteOCR) thế nào, quy trình đọc cả trang **đang thử** (ViLiteDoc) gồm gì, và model tiếng Việt được **làm ra** ra sao.
 
-| | Đang chạy trong app | Đang thử |
+| | ViLiteOCR, đang chạy trong app | ViLiteDoc, đang thử |
 |---|---|---|
 | Đầu vào | một ảnh | một ảnh |
-| Đầu ra | chữ, tiêu đề đoán bằng luật, dòng nghi sai tô vàng | thêm bảng, thứ tự cột, ảnh xoay, công thức, con dấu, biểu đồ |
-| Số model | 2 | 12 loại, 13 file |
-| Dung lượng | 4,2 MB | đủ 12 model khoảng 1,9 GB; bộ gọn 56 đến 180 MB |
-| Điểm MDPBench tiếng Việt (công thức tính 0) | 44,3 | đủ 12 model 49,9; bộ gọn 64,0 đến 72,2 |
+| Đầu ra | chữ, tiêu đề đoán bằng luật, dòng nghi sai tô vàng | Markdown có tiêu đề nhiều cấp, bảng, đúng thứ tự cột; công thức LaTeX là tùy chọn |
+| Số model | 2 | 6, thêm 1 nếu đọc công thức |
+| Dung lượng | 4,2 MB | S 56 MB, M 74 MB, L 180 MB |
+| Điểm SEA-Vision, 1.678 trang tiếng Việt | 62,6 | S 87,6; M 83,9; L 88,8 |
 | Tình trạng | đã phát hành (0.3) | chưa vào app |
 
 ## 1. App đang chạy
@@ -36,7 +36,29 @@ flowchart TD
 
 **Chỗ còn hỏng:** ảnh lộn ngược hoặc xoay phải gần như không đọc được; trang nhiều cột bị trộn cột; chưa dựng được bảng.
 
-## 2. Quy trình đầy đủ đang thử
+## 2. ViLiteDoc, đang thử
+
+```mermaid
+flowchart TD
+    A[Ảnh giấy tờ] --> B[Xoay thẳng trang]
+    B --> C[Làm phẳng giấy cong]
+    C --> D[Chia vùng]
+    C --> E[Tìm dòng]
+    E --> F[Đọc chữ<br/>model của dự án]
+    D -- Chữ, tiêu đề --> K[Ghép theo thứ tự đọc]
+    D -- Bảng --> G[Dựng hàng cột]
+    D -. Công thức, tùy chọn .-> I[Đọc công thức ra LaTeX]
+    F --> K
+    F --> G
+    G --> K
+    I -.-> K
+    K --> R[Cứu dòng<br/>chèn lại dòng bị bỏ sót]
+    R --> M[Markdown có tiêu đề và bảng]
+```
+
+ViLiteDoc rút gọn từ bộ 12 model bên dưới. Model nào bị bỏ đều có lý do đo được, trừ con dấu và biểu đồ: hai việc này **chưa đo được** nên mới tạm tắt.
+
+### Bộ 12 model ban đầu
 
 ```mermaid
 flowchart TD
@@ -87,17 +109,19 @@ Trừ model đọc chữ, tất cả là model có sẵn của Baidu (PaddleOCR)
 |---|---|---|
 | Giữ | UVDoc, Doc Ori, SLANet_plus | tắt UVDoc tụt 16,5 điểm; Doc Ori giúp ảnh bị xoay; SLANet_plus dựng bảng |
 | Bỏ | Cell Det, Textline Ori, Table Cls | tắt hai model đầu điểm không giảm; Table Cls thừa vì mọi bảng dùng chung SLANet_plus |
-| Tạm bỏ | FormulaNet-S | tắt đi điểm tăng 2,3 vì chữ thường hay bị nhận nhầm thành công thức; đổi lại không đọc được công thức |
+| Tùy chọn | FormulaNet-S | nặng 224 MB. Khi chấm cả công thức thì bật lên có lợi: bản L từ 73,0 lên 75,5 trên MDPBench, từ 88,8 lên 89,2 trên SEA-Vision |
 | Chưa kết luận | Seal Det, Chart2Table | bộ ảnh không có con dấu tìm được, không chấm biểu đồ |
-| Cần thay | DocLayout-S | chỉ tìm ra 32 trong 80 bảng và làm mất chữ; PP-DocLayout_plus-L tìm ra 57 nhưng nặng 129 MB |
+| Có 3 cỡ | DocLayout-S, M, plus-L | trên MDPBench tìm ra 32, 43 và 57 trong 80 bảng; nặng 4,8, 23 và 129 MB |
 
-**Bộ gọn** bỏ các model ở hàng "Bỏ", "Tạm bỏ" và "Chưa kết luận", rồi thêm bước **cứu dòng**: dòng đã đọc được mà bước chia vùng làm rơi thì chèn lại đúng chỗ, không tốn thêm model.
+ViLiteDoc bỏ các model ở hàng "Bỏ" và "Chưa kết luận", rồi thêm bước **cứu dòng**: dòng đã đọc được mà bước chia vùng làm rơi thì chèn lại đúng chỗ, không tốn thêm model.
 
-| Bộ gọn | Dung lượng | Điểm |
-|---|---:|---:|
-| Nhẹ: chia vùng PP-DocLayout-S | 56 MB | 64,0 |
-| Vừa: PP-DocLayout-M | 74 MB | 66,0 |
-| Điểm cao: PP-DocLayout_plus-L | 180 MB | 72,2 |
+| Bộ | Model chia vùng | Dung lượng | SEA-Vision, 1.678 trang | MDPBench, 160 trang |
+|---|---|---:|---:|---:|
+| **ViLiteDoc-S** | PP-DocLayout-S | **56 MB** | **87,6** | 64,1 |
+| ViLiteDoc-M | PP-DocLayout-M | 74 MB | 83,9 | 66,3 |
+| ViLiteDoc-L | PP-DocLayout_plus-L | 180 MB | 88,8 | 73,0 |
+
+Điểm trong bảng là khi chưa bật đọc công thức. Hai model chia vùng nhỏ cũng đã được dạy thêm bằng trang tự tạo rồi trộn với trọng số gốc: bản S giữ tổng 87,6 mà điểm bảng tăng từ 72,8 lên 82,9, bản M tăng tổng từ 83,9 lên 88,1. Hai bản này chưa phát hành. Chi tiết: [ViLiteDoc trên SEA-Vision](research/ket-qua-vilitedoc.md).
 
 ## 3. Model đọc chữ được làm ra thế nào
 
@@ -124,4 +148,4 @@ flowchart LR
 | rec (recognition) | đọc chữ trong khung đã tìm được |
 | layout | bố cục: đâu là tiêu đề, đoạn văn, bảng |
 | ONNX | định dạng model chạy được trên điện thoại và trình duyệt |
-| MDPBench | bộ ảnh tài liệu công khai dùng để chấm điểm |
+| MDPBench, SEA-Vision | hai bộ ảnh tài liệu công khai dùng để chấm điểm |

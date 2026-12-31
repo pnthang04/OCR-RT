@@ -178,6 +178,15 @@ flowchart TD
 | ViLiteDoc-M | PP-DocLayout-M | 74 MB | 83,9 | 85,5 | 81,8 | 83,0 |
 | ViLiteDoc-L | PP-DocLayout_plus-L | 180 MB | 88,8 | 90,6 | 85,9 | 85,2 |
 
+Hai model chia vùng nhỏ còn được dạy thêm bằng 32.000 trang tự tạo rồi trộn với trọng số gốc của Baidu, dung lượng không đổi:
+
+| Bộ | Tổng, trước → sau | Bảng, trước → sau |
+|---|---:|---:|
+| ViLiteDoc-S | 87,6 → 87,6 | 72,8 → **82,9** |
+| ViLiteDoc-M | 83,9 → **88,1** | 81,8 → 84,6 |
+
+Train tiếp mà không trộn thì bản S lại tụt 2,7 điểm tổng. Hai bản trộn chưa phát hành ([chi tiết, kể cả phần không đạt](docs/research/ket-qua-vilitedoc.md)).
+
 Các bộ trên chưa bật đọc công thức. Thêm PP-FormulaNet-S (224 MB) vào ViLiteDoc-L thì tổng lên 89,2, riêng công thức được 53,3.
 
 | Việc | Model của Baidu | Dung lượng |
@@ -208,11 +217,11 @@ Tìm dòng và đọc chữ dùng lại hai model của app. Cấp tiêu đề s
 - [x] Chấm trên bộ công khai MC-OCR 2021
 - [x] Thêm dữ liệu kiểu hoá đơn, học từ PP-OCRv5
 - [x] Chấm từ đầu đến cuối trên ảnh hoá đơn nguyên tấm
-- [ ] Chấm cả trang trên giấy tờ khác hoá đơn
+- [x] Chấm cả trang trên giấy tờ khác hoá đơn (SEA-Vision, MDPBench)
 - [ ] Đọc ảnh chụp tốt hơn
 - [x] Thử nén INT8: loại vì sai nhiều hơn gấp đôi trên ảnh chụp mà không nhanh hơn ([chi tiết](docs/research/ket-qua-nen-int8.md))
 - [ ] Hoàn thiện phần cảnh báo chỗ nghi sai
-- [ ] Đọc bố cục, bảng và ảnh bị xoay ← *đang thử*
+- [ ] Đưa ViLiteDoc (bố cục, bảng, ảnh bị xoay) vào app ← *đang thử*
 - [x] App Android bản đầu, chạy offline trên máy ảo
 - [ ] Thử và đo tốc độ trên điện thoại thật
 
@@ -249,7 +258,7 @@ bash export_onnx.sh output/tiny_vi/best_accuracy export_tiny # xuất ONNX và s
 
 ```text
 benchmarks/   so sánh các model có sẵn, thử cách phát hiện dòng sai
-training/     tạo ảnh dòng chữ, đổi bộ ký tự, cấu hình train
+training/     tạo ảnh dòng chữ và trang tự tạo, đổi bộ ký tự, cấu hình train
 export/       xuất sang ONNX, thử nén INT8
 web/          trang demo chạy model ngay trong trình duyệt
 android/      app Android (Kotlin), không có quyền Internet

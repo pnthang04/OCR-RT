@@ -1,7 +1,8 @@
 # ruff: noqa: E402, E731, E741
 # Chạy trên Kaggle: pipeline_run.py <cấu hình,cấu hình>. PP-StructureV3 với model đọc chữ ViLiteOCR, bật/tắt từng phần.
-# Biến môi trường: BO_CUC là tên model chia vùng (mặc định PP-DocLayout-S), NGUONG là ngưỡng, CO_GPU=1 khi có GPU.
-# Tên bắt đầu bằng "gon" là bộ gọn: tắt công thức, con dấu, xoay dòng và model tìm ô.
+# Biến môi trường: BO_CUC là tên model chia vùng (mặc định PP-DocLayout-S), BO_DIR là thư mục model tự train (nếu có),
+# NGUONG là ngưỡng, CO_GPU=1 khi có GPU.
+# Tên bắt đầu bằng "gon" là bộ gọn: tắt công thức, con dấu, xoay dòng và model tìm ô. "ct_" là bộ gọn có đọc công thức.
 import json
 import os
 import re
@@ -70,6 +71,7 @@ print("da va noi dong", flush=True)
 chart = any(n == "co_bieu_do" for n in names)
 P = PPStructureV3(
     layout_detection_model_name=os.environ.get("BO_CUC", "PP-DocLayout-S"),
+    **({"layout_detection_model_dir": os.environ["BO_DIR"]} if os.environ.get("BO_DIR") else {}),
     **({"layout_threshold": float(os.environ["NGUONG"])} if os.environ.get("NGUONG") else {}),
     text_detection_model_name="PP-OCRv6_tiny_det",
     text_recognition_model_name="PP-OCRv6_tiny_rec",
@@ -123,6 +125,7 @@ GON = dict(
 )
 V = {
     **{n: GON for n in names if n.startswith("gon")},
+    **{n: dict(GON, use_formula_recognition=True) for n in names if n.startswith("ct_")},
     "du": {},
     "co_bieu_do": dict(use_chart_recognition=True),
     "bo_xoay_trang": dict(use_doc_orientation_classify=False),
@@ -152,7 +155,10 @@ for n in names:
                 md.append(x if isinstance(x, str) else "\n\n".join(x))
                 try:
                     q = r["overall_ocr_res"]
+                    phang = r.get("doc_preprocessor_res") or {}
                     ct[k] = dict(
+                        goc=phang.get("angle"),
+                        co=list(np.asarray(phang.get("output_img")).shape[:2]),
                         chu=list(q["rec_texts"]),
                         khung=np.asarray(q["rec_boxes"]).tolist(),
                         vung=[

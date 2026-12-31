@@ -1,0 +1,97 @@
+# ViLiteDoc trên SEA-Vision và train model chia vùng
+
+Ngày 31/12/2026. Hai việc: kiểm lại ViLiteDoc trên một bộ ảnh chưa từng dùng để chỉnh, và thử dạy lại hai model chia vùng nhỏ bằng trang tự tạo.
+
+## Kết quả chính
+
+SEA-Vision, phần tiếng Việt: 1.678 trang của 1.642 tài liệu, có 283 bảng, 281 công thức và 1.904 hình. Thang 100, chấm bằng mã của MDPBench. Mọi bộ ViLiteDoc đều có cứu dòng.
+
+| Hệ thống | Tổng | Chữ | Bảng | Công thức | Thứ tự đọc |
+|---|---:|---:|---:|---:|---:|
+| ViLiteOCR, app hiện tại, 4,2 MB | 62,6 | 65,6 | 0 | 0 | 64,7 |
+| PP-OCRv5, tìm dòng và đọc chữ, 12,8 MB | 62,8 | 65,9 | 0 | 0 | 64,5 |
+| **ViLiteDoc-S, 56 MB** | **87,6** | 89,4 | 72,8 | tắt | 85,1 |
+| ViLiteDoc-M, 74 MB | 83,9 | 85,5 | 81,8 | tắt | 83,0 |
+| ViLiteDoc-L, 180 MB | 88,8 | 90,6 | 85,9 | tắt | 85,2 |
+| ViLiteDoc-L, bật đọc công thức, 404 MB | **89,2** | 90,4 | 85,4 | 53,3 | 85,1 |
+
+- ViLiteDoc-S hơn app 25,0 điểm (khoảng 95%: 23,5 đến 26,5). Mức hơn này lặp lại được trên bộ thứ hai, không chỉ do chỉnh trên MDPBench.
+- Bản L chỉ hơn bản S 1,1 điểm tổng [0,3; 2,0] dù nặng gấp ba, nhưng hơn 13,1 điểm bảng.
+- Bản M thua bản S 3,7 điểm, chủ yếu ở trang báo nhiều cột: 50,8 so với 77,9.
+- Cứu dòng tăng 5,2 điểm cho bản S, 4,0 cho bản M và 0,2 cho bản L. Model chia vùng càng yếu thì bước này càng có ích.
+- Khi tắt đọc công thức, bộ chấm bỏ qua công thức đã khớp với chữ thường. Tính mọi công thức bị bỏ sót là 0 thì S, M, L được 86,3, 82,8 và 88,0.
+
+## Dạy lại model chia vùng
+
+**Vì sao thử:** PP-DocLayout-S và M bỏ sót nhiều bảng, còn bản plus-L tốt hơn thì nặng 129 MB.
+
+**Cách làm:**
+
+- Tự dựng khoảng 32.000 trang tiếng Việt bằng HTML với chữ từ Wikipedia: báo cáo, bài hai cột, tạp chí, đề thi, slide, báo cáo tài chính, sách, trang nhiều hình. Khung vùng lấy thẳng từ trình duyệt, 7 trong 10 trang được giả lập ảnh chụp. Không dùng ảnh của benchmark nào.
+- Train tiếp từ trọng số của Baidu trên 2 GPU T4, khoảng 4 giờ cho cả hai bản.
+- Mỗi cỡ có hai bản: **train tiếp**, và **trộn** (lấy trung bình cộng trọng số gốc và trọng số sau khi train).
+- Bản train tiếp được chọn làm bản chính theo tập theo dõi tự tạo, ghi lại **trước khi** xem điểm benchmark. Bản trộn chỉ báo cáo thêm.
+
+| F1 trên 799 trang tự tạo, mọi vùng / riêng bảng | Gốc | Train tiếp | Trộn |
+|---|---:|---:|---:|
+| Bản S | 0,443 / 0,454 | **0,926 / 0,982** | 0,795 / 0,943 |
+| Bản M | 0,477 / 0,578 | **0,951 / 0,987** | 0,880 / 0,964 |
+
+Để so sánh, plus-L được 0,789 / 0,854.
+
+### Trên MDPBench, 160 trang, bật đọc công thức
+
+| Bộ | Tổng | Hơn bản gốc [khoảng 95%] | Chữ | Bảng | Công thức | Thứ tự đọc |
+|---|---:|---:|---:|---:|---:|---:|
+| S gốc | 65,4 | | 73,2 | 27,9 | 63,0 | 76,7 |
+| S train tiếp | 66,7 | +1,2 [−4,8; 7,8] | 70,4 | 51,8 | 45,1 | 67,1 |
+| S trộn | 70,8 | +5,4 [0,7; 10,3] | 74,0 | 53,9 | 58,1 | 76,3 |
+| M gốc | 67,5 | | 73,6 | 37,7 | 59,1 | 78,5 |
+| M train tiếp | 70,4 | +2,9 [−1,7; 8,1] | 73,5 | 53,8 | 51,9 | 72,7 |
+| M trộn | 71,6 | +4,1 [0,5; 8,5] | 74,5 | 54,8 | 61,0 | 78,1 |
+
+### Trên SEA-Vision, 1.678 trang
+
+Tắt đọc công thức, có cứu dòng.
+
+| Bộ | Tổng | So với bản gốc cùng cỡ [khoảng 95%] | Chữ | Bảng | So bảng với bản gốc | Thứ tự đọc |
+|---|---:|---:|---:|---:|---:|---:|
+| S gốc | 87,6 | | 89,4 | 72,8 | | 85,1 |
+| S train tiếp | 84,9 | **−2,7** [−3,6; −1,9] | 86,1 | 82,1 | +9,3 [5,1; 13,9] | 80,8 |
+| **S trộn** | **87,6** | 0,0 [−0,6; 0,6] | 88,9 | **82,9** | **+10,1** [6,3; 14,0] | 84,7 |
+| M gốc | 83,9 | | 85,5 | 81,8 | | 83,0 |
+| M train tiếp | 86,7 | +2,7 [1,7; 3,7] | 88,0 | 85,7 | +3,9 [1,1; 7,0] | 82,4 |
+| **M trộn** | **88,1** | **+4,1** [3,2; 5,1] | 89,5 | 84,6 | +2,8 [0,5; 5,4] | 84,1 |
+| plus-L gốc | 88,8 | | 90,6 | 85,9 | | 85,2 |
+
+Bật đọc công thức cho hai bản train tiếp thì tổng gần như không đổi: S 84,9, M 86,8, riêng công thức được 43,0 và 50,7. Chưa chạy bản trộn có đọc công thức trên bộ này.
+
+### Khung bảng và hình trên SEA-Vision
+
+F1, thang 100, khung khớp khi IoU từ 0,5. "Đúng" là tỉ lệ khung máy khoanh là đúng, "đủ" là tỉ lệ khung trong đáp án được tìm ra.
+
+| Model chia vùng | Bảng, F1 | Bảng, đúng | Bảng, đủ | Hình, F1 |
+|---|---:|---:|---:|---:|
+| S gốc | **72,0** | 79,5 | 65,7 | 69,3 |
+| S train tiếp | 51,0 | 37,7 | 78,8 | 64,2 |
+| S trộn | 68,7 | 61,9 | 77,0 | 69,2 |
+| M gốc | **74,5** | 73,7 | 75,3 | 64,0 |
+| M train tiếp | 55,1 | 42,7 | 77,7 | 62,3 |
+| M trộn | 67,6 | 58,7 | 79,5 | 69,8 |
+| plus-L | 77,3 | 75,3 | 79,5 | 69,5 |
+
+### Rút ra
+
+- **Bản đã chọn trước, train tiếp, không đạt với cỡ S:** thua bản gốc 2,7 điểm tổng. Nó học quá sát trang tự tạo nên hay nhận nhầm thứ khác thành bảng, cứ 10 khung bảng thì chỉ khoảng 4 khung đúng.
+- **Bản trộn tốt nhất ở cả hai cỡ.** Cỡ S giữ nguyên điểm tổng mà bảng tăng 10,1 điểm. Cỡ M tăng 4,1 điểm tổng và gần bằng plus-L dù nhẹ hơn 106 MB.
+- **Nên dùng bản trộn, nhưng đây là lựa chọn đổi sau khi đã thấy điểm.** MDPBench cho thấy bản trộn hơn trước, SEA-Vision chạy sau và cho cùng kết quả ở cả hai cỡ, nên khó là do may mắn. Con số chính xác vẫn có thể hơi lạc quan.
+- Lần sau nên chọn model trên trang thật có đáp án nằm ngoài benchmark, vì tập theo dõi tự tạo đã chọn sai.
+
+## Lưu ý
+
+- Điểm F1 cao trên trang tự tạo không có nghĩa là tốt trên trang thật: bản train tiếp tăng gấp đôi F1 nhưng nhận nhầm nhiều thứ khác thành bảng.
+- Cấp tiêu đề (`#`, `##`…) chưa được chấm. Đáp án SEA-Vision chỉ ghi chỗ nào là tiêu đề, không ghi cấp.
+- 965 vùng của SEA-Vision không có nhãn chữ bị bỏ khỏi đáp án, như nhau với mọi hệ thống.
+- Mới train một lần cho mỗi cỡ. Trọng số chưa phát hành, app chưa thay đổi.
+
+Chạy lại: `benchmarks/pipeline_run.py` (biến `BO_DIR` trỏ tới model tự train), `benchmarks/rescue_lines.py`, `benchmarks/pipeline_table.py`, `benchmarks/layout_boxes.py`. Tạo trang và cấu hình train: `training/layout/`. Bản trộn là trung bình cộng từng tham số của hai file trọng số, tỉ lệ 0,5.

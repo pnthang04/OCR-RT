@@ -2,9 +2,28 @@
 
 Ngày 30/12/2026. Ghép model đọc chữ của dự án vào PP-StructureV3 với các model nhỏ của Baidu, chạy trên 160 trang tiếng Việt của MDPBench, rồi tắt từng phần để biết phần nào có ích. Chưa train gì thêm. Cả 9 cấu hình chạy hết 160 trang, không lỗi trang nào.
 
-## Kết quả chính
+Bộ gọn rút ra từ đây nay có tên **ViLiteDoc**. Kiểm lại trên 1.678 trang khác và kết quả train model chia vùng: [ViLiteDoc trên SEA-Vision](ket-qua-vilitedoc.md).
 
-Điểm theo cách chấm của MDPBench, thang 100. **Công thức tính 0 cho mọi hệ thống** vì chưa chạy được thước đo CDM, nên không so trực tiếp với bảng xếp hạng chính thức.
+## Điểm khi chấm cả công thức
+
+Ngày 31/12/2026 đã chạy được thước đo công thức CDM, nên đây là điểm đầy đủ theo cách chấm của MDPBench. **Các bảng ở những mục sau vẫn tính công thức bằng 0**, đừng so hai loại số với nhau.
+
+| Hệ thống | Tổng | Chữ | Bảng | Công thức | Thứ tự đọc |
+|---|---:|---:|---:|---:|---:|
+| Đủ 12 model | 53,1 | 59,4 | 22,8 | 63,2 | 60,5 |
+| Đủ 12 model, tắt Cell Det | 53,7 | 59,4 | 27,9 | 63,2 | 60,5 |
+| ViLiteDoc-S, có đọc công thức | 65,4 | 73,2 | 27,9 | 63,0 | 76,7 |
+| ViLiteDoc-M, có đọc công thức | 67,5 | 73,6 | 37,7 | 59,1 | 78,5 |
+| **ViLiteDoc-L, có đọc công thức** | **75,5** | **81,0** | **46,6** | **70,2** | **82,9** |
+| ViLiteDoc-L, tắt đọc công thức | 73,0 | 81,0 | 45,7 | 0 | 82,4 |
+
+- Ba bộ ViLiteDoc đều có bước cứu dòng. Đọc công thức cần thêm PP-FormulaNet-S, 224 MB.
+- Khi tắt đọc công thức, bộ chấm bỏ qua những công thức đã khớp với chữ thường, nên cột tổng hơi có lợi. Tính công thức bị bỏ sót là 0 thì ViLiteDoc-L tắt công thức được 72,2.
+- **Bẫy khi chạy CDM:** mặc định mỗi công thức chỉ được 30 giây và chạy 32 tiến trình cùng lúc. Trên máy yếu, công thức bị hết giờ và nhận điểm 0 dù đọc đúng. Phải nâng lên 300 giây và giảm còn 3 tiến trình.
+
+## Kết quả lần đầu, công thức tính 0
+
+Điểm theo cách chấm của MDPBench, thang 100. **Công thức tính 0 cho mọi hệ thống** vì lúc đó chưa chạy được CDM, nên không so trực tiếp với bảng xếp hạng chính thức.
 
 | Hệ thống | Tổng | Bản số | Ảnh chụp | Riêng chữ | Riêng bảng |
 |---|---:|---:|---:|---:|---:|
@@ -64,7 +83,7 @@ Cột chữ và bảng là điểm sau khi cứu dòng. Cứu dòng chỉ lấy 
 ## Lưu ý
 
 - 160 trang chỉ đến từ 40 tài liệu, nên khoảng sai số rộng.
-- Các lựa chọn trên rút ra từ chính 160 trang này, nên cần kiểm lại trên dữ liệu khác. Bỏ 11 tài liệu đã xem khi viết luật cứu dòng (còn 116 trang), mức hơn app gần như giữ nguyên: bản S +18,1 [10,8; 25,9], bản M +20,2 [13,5; 27,5], plus-L +26,3 [19,5; 33,1].
+- Các lựa chọn trên rút ra từ chính 160 trang này; đã kiểm lại trên [SEA-Vision](ket-qua-vilitedoc.md). Bỏ 11 tài liệu đã xem khi viết luật cứu dòng (còn 116 trang), mức hơn app gần như giữ nguyên: bản S +18,1 [10,8; 25,9], bản M +20,2 [13,5; 27,5], plus-L +26,3 [19,5; 33,1].
 - Không dùng PP-DocBlockLayout (bước gom khối) của PP-StructureV3 gốc.
 - Thời gian đo trên GPU T4, riêng model đọc chữ chạy CPU. Trên CPU, bản thử 4 trang mất khoảng 17 giây mỗi trang.
 
