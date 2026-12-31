@@ -147,40 +147,48 @@ App và trang demo chỉ có **2 model**, tổng cộng 4,2 MB:
 
 Bước đọc lại để tìm chỗ nghi sai dùng chính model đọc chữ, không thêm model nào. Giải thích từng bước: [docs/QUY_TRINH.md](docs/QUY_TRINH.md).
 
-### Đang thử: đọc cả bố cục và bảng
+### Đang thử: ViLiteDoc, đọc cả bố cục và bảng
 
-> Phần này **chưa có trong app**. Chạy đủ các model bên dưới được 49,9 điểm trên MDPBench tiếng Việt, app hiện tại được 44,3 (công thức tính 0), chênh lệch còn trong sai số. Tắt model tìm ô và model công thức thì điểm không giảm, nên có thể rút từ 1,9 GB xuống khoảng 53 MB; bộ gọn này chưa được chạy. [Chi tiết](docs/research/ket-qua-quy-trinh-12-model.md).
+> **Chưa có trong app**, mới chạy thử trên máy chủ. ViLiteDoc nhận ảnh cả trang và trả về Markdown có tiêu đề nhiều cấp, bảng và đúng thứ tự cột.
 
 ```mermaid
 flowchart TD
     A[Ảnh giấy tờ] --> B[Xoay thẳng trang]
     B --> C[Làm phẳng giấy cong]
     C --> D[Chia vùng]
-    D -- Chữ, tiêu đề --> E[Tìm dòng, xoay dòng]
+    C --> E[Tìm dòng]
     E --> F[Đọc chữ<br/>model của dự án]
-    D -- Bảng --> G[Tìm ô, dựng hàng cột]
-    G --> F
-    D -- Con dấu --> H[Tìm chữ trên dấu]
-    H --> F
-    D -- Công thức --> I[Đọc công thức]
-    D -- Biểu đồ --> J[Đọc biểu đồ]
-    F --> K[Markdown có tiêu đề và bảng]
-    I --> K
-    J --> K
+    D -- Chữ, tiêu đề --> K[Ghép theo thứ tự đọc]
+    D -- Bảng --> G[Dựng hàng cột]
+    D -. Công thức, tùy chọn .-> I[Đọc công thức ra LaTeX]
+    F --> K
+    F --> G
+    G --> K
+    I -.-> K
+    K --> R[Cứu dòng<br/>chèn lại dòng bị bỏ sót]
+    R --> M[Markdown có tiêu đề và bảng]
 ```
+
+Điểm trên SEA-Vision, phần tiếng Việt: 1.678 trang có bảng, công thức và hình, thang 100, chấm bằng mã của MDPBench.
+
+| Bộ | Model chia vùng | Dung lượng | Tổng | Chữ | Bảng | Thứ tự đọc |
+|---|---|---:|---:|---:|---:|---:|
+| ViLiteOCR (app hiện tại) | không có | 4,2 MB | 62,6 | 65,6 | 0 | 64,7 |
+| **ViLiteDoc-S** | PP-DocLayout-S | **56 MB** | **87,6** | 89,4 | 72,8 | 85,1 |
+| ViLiteDoc-M | PP-DocLayout-M | 74 MB | 83,9 | 85,5 | 81,8 | 83,0 |
+| ViLiteDoc-L | PP-DocLayout_plus-L | 180 MB | 88,8 | 90,6 | 85,9 | 85,2 |
+
+Các bộ trên chưa bật đọc công thức. Thêm PP-FormulaNet-S (224 MB) vào ViLiteDoc-L thì tổng lên 89,2, riêng công thức được 53,3.
 
 | Việc | Model của Baidu | Dung lượng |
 |---|---|---:|
 | Xoay thẳng trang | PP-LCNet_x1_0_doc_ori | 7 MB |
 | Làm phẳng giấy cong | UVDoc | 30,3 MB |
-| Chia vùng | PP-DocLayout-S | 4,8 MB |
-| Xoay dòng chữ | PP-LCNet_x0_25_textline_ori | 1 MB |
-| Phân loại bảng có kẻ, không kẻ | PP-LCNet_x1_0_table_cls | 6,6 MB |
+| Chia vùng | PP-DocLayout-S, M hoặc plus-L | 4,8, 23 hoặc 129 MB |
 | Dựng hàng, cột | SLANet_plus | 6,9 MB |
-| Tìm ô trong bảng | RT-DETR-L table_cell_det, 2 bản | 124 MB mỗi bản |
-| Đọc công thức | PP-FormulaNet-S | 224 MB |
-| Đọc biểu đồ | PP-Chart2Table | 1.400 MB |
-| Tìm chữ trên con dấu | PP-OCRv4_mobile_seal_det | 4,7 MB |
+| Đọc công thức (tùy chọn) | PP-FormulaNet-S | 224 MB |
+
+Tìm dòng và đọc chữ dùng lại hai model của app. Cấp tiêu đề suy từ loại vùng và cách đánh số (1., 1.1., 1.1.1.), độ đúng của từng cấp chưa được chấm. Vì sao bỏ các model khác: [thử 12 model](docs/research/ket-qua-quy-trinh-12-model.md).
 
 ## Trên màn hình điện thoại
 
