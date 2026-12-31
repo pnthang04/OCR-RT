@@ -87,6 +87,27 @@ F1, thang 100, khung khớp khi IoU từ 0,5. "Đúng" là tỉ lệ khung máy 
 - **Nên dùng bản trộn, nhưng đây là lựa chọn đổi sau khi đã thấy điểm.** MDPBench cho thấy bản trộn hơn trước, SEA-Vision chạy sau và cho cùng kết quả ở cả hai cỡ, nên khó là do may mắn. Con số chính xác vẫn có thể hơi lạc quan.
 - Lần sau nên chọn model trên trang thật có đáp án nằm ngoài benchmark, vì tập theo dõi tự tạo đã chọn sai.
 
+## Bảng còn hỏng ở đâu: 500 trang Viet-Table-Markdown
+
+Bộ [Viet-Table-Markdown](https://huggingface.co/datasets/5CD-AI/Viet-Table-Markdown) của 5CD-AI có 64.902 ảnh trang kèm Markdown. Lấy ngẫu nhiên 500 trang ở 5 phần khác nhau, bỏ trang có khối mã. Trong 976 bảng, 143 bảng bị loại vì quá nửa số chữ không thấy trên ảnh, còn 833 bảng. Bộ này không ghi giấy phép nên chỉ dùng để chấm.
+
+Điểm bảng ở đây so từng ô theo đúng hàng, đúng cột, thang 100, khác cách chấm của SEA-Vision. Không có cứu dòng.
+
+| Model chia vùng | Điểm bảng | Sót cả bảng | Sai số cột | Sai số hàng | Đúng khung |
+|---|---:|---:|---:|---:|---:|
+| S gốc | 21,2 | 75,6% | 2,2% | 2,9% | 19,3% |
+| **S trộn** | **80,5** | **7,3%** | 8,3% | 10,2% | 74,2% |
+| M trộn | 79,5 | 9,6% | 6,5% | 8,2% | 75,8% |
+| plus-L gốc | 67,9 | 21,2% | 8,3% | 6,7% | 63,7% |
+
+- **Model chia vùng gốc bản S bỏ sót 3 trong 4 bảng**, bản trộn chỉ còn sót 7%, tốt hơn cả plus-L.
+- Mức hơn này có thể cao hơn thực tế: trang của bộ này trông như dựng bằng máy, giống kiểu trang tự tạo dùng để dạy bản trộn. Trên SEA-Vision bản trộn hơn 10,1 điểm.
+- Bản S trộn còn mất 19,5 điểm: **sai số hàng, số cột 7,9**, sót bảng 7,3, sai chữ trong ô 4,2.
+- Trong 61 bảng bị sót, 32 bảng bị nhập vào bảng khác trên cùng trang.
+- Trong bảng đúng khung, 88,6% số ô đúng hoàn toàn. Trong các ô sai, khoảng 37% là do xếp chữ nhầm ô (ô trống, dính chữ ô bên, thiếu một phần), chỉ 14% là do sai dấu hoặc hoa thường.
+
+Việc đáng làm tiếp nhất là model dựng bảng (SLANet_plus), sau đó là tách các bảng nằm sát nhau. Chạy lại: `benchmarks/table_errors.py`.
+
 ## Lưu ý
 
 - Điểm F1 cao trên trang tự tạo không có nghĩa là tốt trên trang thật: bản train tiếp tăng gấp đôi F1 nhưng nhận nhầm nhiều thứ khác thành bảng.
