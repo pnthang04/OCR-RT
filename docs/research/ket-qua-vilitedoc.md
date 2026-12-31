@@ -1,6 +1,6 @@
-# ViLiteDoc trên SEA-Vision và train model chia vùng
+# ViLiteDoc trên SEA-Vision, train model chia vùng và model dựng bảng
 
-Ngày 31/12/2026. Hai việc: kiểm lại ViLiteDoc trên một bộ ảnh chưa từng dùng để chỉnh, và thử dạy lại hai model chia vùng nhỏ bằng trang tự tạo.
+Ngày 31/12/2026. Ba việc: kiểm lại ViLiteDoc trên một bộ ảnh chưa từng dùng để chỉnh, thử dạy lại hai model chia vùng nhỏ bằng trang tự tạo, và thử dạy lại model dựng bảng.
 
 ## Kết quả chính
 
@@ -106,13 +106,46 @@ Bộ [Viet-Table-Markdown](https://huggingface.co/datasets/5CD-AI/Viet-Table-Mar
 - Trong 61 bảng bị sót, 32 bảng bị nhập vào bảng khác trên cùng trang.
 - Trong bảng đúng khung, 88,6% số ô đúng hoàn toàn. Trong các ô sai, khoảng 37% là do xếp chữ nhầm ô (ô trống, dính chữ ô bên, thiếu một phần), chỉ 14% là do sai dấu hoặc hoa thường.
 
-Việc đáng làm tiếp nhất là model dựng bảng (SLANet_plus), sau đó là tách các bảng nằm sát nhau. Chạy lại: `benchmarks/table_errors.py`.
+Chạy lại: `benchmarks/table_errors.py`. Phần sai số hàng, số cột đã được thử sửa ở mục dưới.
+
+## Dạy lại model dựng bảng: không hơn bản gốc, giữ bản gốc
+
+SLANet_plus (6,9 MB) nhận ảnh một bảng đã cắt, trả về hàng, cột, ô gộp và khung từng ô; nó không đọc chữ. Mình train tiếp từ trọng số của Baidu rồi so ba bản: gốc, train tiếp, và trộn (trung bình cộng hai bộ trọng số). **Chốt trước khi xem điểm:** lấy bản trộn nếu nó hơn bản gốc, không thì giữ bản gốc.
+
+| Dữ liệu train | Số ảnh | Nguồn |
+|---|---:|---|
+| FinTabNet.c | 36.000 | Bảng tài chính thật, tiếng Anh |
+| VietnameseTableVQA, vẽ lại nhiều kiểu | 30.000 | Nội dung thật từ 1.054 bảng Wikipedia tiếng Việt |
+| VietnameseTableVQA, ảnh gốc | 3.610 | Chỉ có nhãn hàng, cột |
+| Bảng tự tạo | 14.000 | `training/table/tables.py` |
+
+Không dùng ảnh của SEA-Vision, MDPBench hay Viet-Table-Markdown để train hoặc chọn model.
+
+| Đo trên | Gốc | Trộn | Train tiếp |
+|---|---:|---:|---:|
+| 852 bảng để riêng, cùng nguồn với dữ liệu train: đúng hết cấu trúc | 40,6% | 62,1% | **74,6%** |
+| Viet-Table-Markdown, 833 bảng, layout S trộn: điểm bảng | 80,5 | 80,8 | 76,7 |
+| – sai số hàng | 10,2% | 6,1% | 4,2% |
+| – sai số cột | 8,3% | 10,3% | 17,6% |
+| SEA-Vision, 283 bảng, layout S trộn: điểm bảng | 82,9 | 83,2 | 81,5 |
+| SEA-Vision, layout S trộn: tổng | 87,6 | 87,6 | 87,5 |
+
+- **Bản trộn ngang bản gốc.** Trên SEA-Vision điểm bảng +0,3 [khoảng 95%: −0,5; 1,2] với layout S, +0,8 [−0,4; 2,3] với layout M (84,6 lên 85,4). Trên Viet-Table-Markdown +0,3 và +0,2. Chênh lệch nào cũng nhỏ, nên **giữ bản gốc**.
+- **Bản train tiếp kém hơn:** −1,5 điểm bảng trên SEA-Vision [−3,0; 0,0], −3,8 trên Viet-Table-Markdown. Nó đếm hàng tốt hơn nhưng hay tách thừa cột.
+- Điểm trên bảng cùng nguồn tăng gần gấp đôi mà bài thi thật không tăng: model học quen kiểu bảng trong dữ liệu train. Có thể do bảng tiếng Anh chiếm phần lớn và phần tiếng Việt chỉ xoay quanh 1.054 bảng, nhưng chưa thử tách từng nguồn để kiểm chứng.
+- Mới train một lần, với một cách pha dữ liệu.
+
+Cách train: PaddleOCR, `configs/table/SLANet_plus.yml`, batch 128, tốc độ học 5e-4 giảm theo cosine, 1 vòng khởi động, 13 vòng, một GPU. Khung ô trong nhãn phải chia theo **cạnh dài** của ảnh, không chia rộng và cao riêng, nếu không khung ô sẽ hỏng. Máy không có mạng cần thêm `Architecture.Backbone.pretrained=False Architecture.Backbone.use_ssld=False`, cả lúc train lẫn lúc xuất model. Tạo dữ liệu: `training/table/prepare_real.py`, `training/table/make_tables.py`.
+
+Nguồn dữ liệu: [VietnameseTableVQA](https://huggingface.co/datasets/YuukiAsuna/VietnameseTableVQA) (CC-BY-4.0), [FinTabNet.c](https://huggingface.co/datasets/bsmock/FinTabNet.c) (CDLA-Permissive-2.0).
+
+Phần mất điểm lớn nhất còn lại là bảng bị bỏ sót (7,3 điểm), thuộc model chia vùng; hơn nửa số đó là bảng bị nhập vào bảng nằm sát bên.
 
 ## Lưu ý
 
 - Điểm F1 cao trên trang tự tạo không có nghĩa là tốt trên trang thật: bản train tiếp tăng gấp đôi F1 nhưng nhận nhầm nhiều thứ khác thành bảng.
 - Cấp tiêu đề (`#`, `##`…) chưa được chấm. Đáp án SEA-Vision chỉ ghi chỗ nào là tiêu đề, không ghi cấp.
 - 965 vùng của SEA-Vision không có nhãn chữ bị bỏ khỏi đáp án, như nhau với mọi hệ thống.
-- Mới train một lần cho mỗi cỡ. Trọng số chưa phát hành, app chưa thay đổi.
+- Mới train một lần cho mỗi model. Trọng số chưa phát hành, app chưa thay đổi.
 
 Chạy lại: `benchmarks/pipeline_run.py` (biến `BO_DIR` trỏ tới model tự train), `benchmarks/rescue_lines.py`, `benchmarks/pipeline_table.py`, `benchmarks/layout_boxes.py`. Tạo trang và cấu hình train: `training/layout/`. Bản trộn là trung bình cộng từng tham số của hai file trọng số, tỉ lệ 0,5.
